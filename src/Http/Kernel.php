@@ -39,6 +39,8 @@ final readonly class Kernel
             $response = $pipeline->run($request, $this->middleware, fn (Request $request): Response => $this->dispatch($pipeline, $scope, $request));
         } catch (Throwable $exception) {
             $response = $this->failed($exception, $request);
+        } finally {
+            $this->container->reset();
         }
 
         return $request->method === Method::Head ? $response->withoutBody() : $response;

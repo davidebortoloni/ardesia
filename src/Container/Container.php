@@ -24,6 +24,9 @@ final class Container
     /** @var array<string, true> */
     private array $building = [];
 
+    /** @var list<Resettable> */
+    private array $resettable = [];
+
     private readonly self $root;
 
     public function __construct(?self $root = null)
@@ -40,6 +43,14 @@ final class Container
     public function isRoot(): bool
     {
         return $this->root === $this;
+    }
+
+    /** Clean the shared services that keep something between one request and the next. */
+    public function reset(): void
+    {
+        foreach ($this->root->resettable as $service) {
+            $service->reset();
+        }
     }
 
     /**
@@ -182,8 +193,20 @@ final class Container
             Lifetime::Scoped => $this->isRoot()
                 ? throw ContainerException::needsScope($id)
                 : $this->instances[$id] = $this->build($id, $binding, []),
-            Lifetime::Singleton => $this->root->instances[$id] = $this->root->build($id, $binding, []),
+            Lifetime::Singleton => $this->root->share($id, $binding),
         };
+    }
+
+    /** @param class-string $id */
+    private function share(string $id, ?Binding $binding): object
+    {
+        $instance = $this->build($id, $binding, []);
+
+        if ($instance instanceof Resettable && ! in_array($instance, $this->resettable, true)) {
+            $this->resettable[] = $instance;
+        }
+
+        return $this->instances[$id] = $instance;
     }
 
     /**
