@@ -69,7 +69,8 @@ final class Auth
     {
         $name = 'login:'.mb_strtolower($username).'|'.$address;
 
-        if ($this->limiter->isBlocked($name, self::ATTEMPTS, 60)) {
+        // Counted before the password is checked: many attempts sent at the same moment would all find the count at zero.
+        if ($this->limiter->hit($name, self::ATTEMPTS, 60) < 0) {
             throw new HttpException(429, 'Too many attempts. Try again in a minute.', ['Retry-After' => (string) $this->limiter->secondsLeft(60)]);
         }
 
@@ -80,8 +81,6 @@ final class Auth
         $matches = Hash::check($password, $hash ?? self::unknownUserHash());
 
         if ($user === null || $hash === null || ! $matches) {
-            $this->limiter->hit($name, self::ATTEMPTS, 60);
-
             return false;
         }
 

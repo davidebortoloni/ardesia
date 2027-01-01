@@ -124,6 +124,22 @@ final class AuthTest extends TestCase
     }
 
     #[Test]
+    public function attempts_sent_at_the_same_moment_are_all_counted(): void
+    {
+        $checked = 0;
+
+        // Every attempt starts another one while it is reading the user, as parallel requests do.
+        $this->app->container->make(Database::class)->connection()->listen(function () use (&$checked): void {
+            if (++$checked < 20) {
+                new Client($this->app, 'https://shop.test')->post('/login', ['email' => 'anna@example.test', 'password' => "wrong {$checked}"]);
+            }
+        });
+        $this->browser->post('/login', ['email' => 'anna@example.test', 'password' => 'wrong']);
+
+        self::assertSame(5, $checked);
+    }
+
+    #[Test]
     public function a_visitor_logs_in_and_out(): void
     {
         $this->browser->get('/account')->assertRedirect('/login');

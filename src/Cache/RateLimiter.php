@@ -19,6 +19,7 @@ final readonly class RateLimiter
         return $limit - $this->store->increment($this->key($name, $seconds), 1, $seconds);
     }
 
+    /** Only looks. To enforce a limit use hit(), which counts and answers in one step. */
     public function isBlocked(string $name, int $limit, int $seconds): bool
     {
         return (int) $this->store->get($this->key($name, $seconds)) >= $limit;
