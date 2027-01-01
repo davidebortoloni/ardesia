@@ -20,6 +20,10 @@ use Ardesia\Database\Database;
 use Ardesia\Database\DatabaseConfig;
 use Ardesia\Database\Migrations\Migrator;
 use Ardesia\Events\Listeners;
+use Ardesia\Files\Disk;
+use Ardesia\Files\Files;
+use Ardesia\Files\FilesConfig;
+use Ardesia\Files\SendFile;
 use Ardesia\HttpClient\CurlTransport;
 use Ardesia\HttpClient\Transport;
 use Ardesia\Log\LogConfig;
@@ -38,6 +42,9 @@ use Ardesia\Queue\QueueConfig;
 use Ardesia\Queue\QueueDriver;
 use Ardesia\Queue\QueueStore;
 use Ardesia\Queue\Worker;
+use Ardesia\Routing\RequireSignature;
+use Ardesia\Routing\RouteCollection;
+use Ardesia\Routing\Router;
 use Ardesia\Security\Encrypter;
 use Ardesia\Session\DatabaseStore as SessionDatabaseStore;
 use Ardesia\Session\FileStore as SessionFileStore;
@@ -73,7 +80,7 @@ final readonly class CoreModule implements Module
         $this->cache($container);
         $this->sessions($container);
         $this->queues($container);
-        $container->singleton(Transport::class, CurlTransport::class);
+        $this->files($container);
         $this->mail($container);
 
         $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class)));
@@ -90,6 +97,7 @@ final readonly class CoreModule implements Module
             $kernel->add(
                 Commands\About::class,
                 Commands\GenerateKey::class,
+                Commands\LinkFiles::class,
                 Commands\ListRoutes::class,
                 Commands\Make::class,
                 Commands\Migrate::class,
@@ -146,6 +154,18 @@ final readonly class CoreModule implements Module
             QueueDriver::Memory => new QueueMemoryStore(),
             default => new QueueDatabaseStore($container->make(Database::class)),
         });
+    }
+
+    private function files(Container $container): void
+    {
+        $container->singleton(Transport::class, CurlTransport::class);
+        $container->singleton(FilesConfig::class, static fn (): FilesConfig => new FilesConfig());
+        $container->singleton(Files::class);
+        $container->bind(Disk::class, static fn (Container $container): Disk => $container->make(Files::class)->disk());
+        new Router($container->make(RouteCollection::class))
+            ->get('/temporary-files/{disk}/{path*}', SendFile::class)
+            ->middleware(RequireSignature::class)
+            ->name(Files::ROUTE);
     }
 
     private function mail(Container $container): void

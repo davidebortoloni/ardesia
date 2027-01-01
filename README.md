@@ -28,8 +28,8 @@ A full-stack PHP framework written from scratch for PHP 8.5. It keeps what makes
 | Typed models, relations, pagination | done |
 | Command line and generators | done |
 | Validation, sessions, authentication, policies, cache, rate limits | done |
-| Events, queues, scheduler, mail, files, HTTP client | next |
-| Views | planned |
+| Events, queues, scheduler, mail, files, HTTP client | done |
+| Views | next |
 | Starter application, documentation, benchmark | planned |
 
 ## Development
