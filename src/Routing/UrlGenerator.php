@@ -35,4 +35,10 @@ final readonly class UrlGenerator
 
         return $this->to($pattern->toPath($values), $values);
     }
+
+    /** What the links of a page need: without the host they work from every address the page is opened with. */
+    public static function withoutHost(string $url): string
+    {
+        return preg_replace('#^[a-z]+://[^/?]+#i', '', $url) ?: '/';
+    }
 }

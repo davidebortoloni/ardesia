@@ -25,7 +25,7 @@ final readonly class Mailer
         }
 
         if ($message->view !== null) {
-            $message = $message->html($this->scope->make(Views::class)->render($message->view));
+            $message = $message->html($this->scope->make(Views::class)->renderMail($message->view));
         }
 
         $this->transport->send($message);

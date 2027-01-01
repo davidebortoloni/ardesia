@@ -25,7 +25,7 @@ final readonly class Serve
             [STDIN, STDOUT, STDERR],
             $pipes,
             $paths->base,
-            [...getenv(), 'PHP_CLI_SERVER_WORKERS' => '4'],
+            [...getenv(), 'APP_URL' => "http://{$host}:{$port}", 'PHP_CLI_SERVER_WORKERS' => '4'],
         );
 
         return $process === false ? 1 : proc_close($process);

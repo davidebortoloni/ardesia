@@ -26,4 +26,10 @@ final readonly class Views
 
         return new Rendering($this->templates, $this->scope)->write($view->name, $view->data);
     }
+
+    /** For a mail: every address in it has the host of APP_URL. */
+    public function renderMail(View $view): string
+    {
+        return new Rendering($this->templates, $this->scope, withHost: true)->write($view->name, $view->data);
+    }
 }

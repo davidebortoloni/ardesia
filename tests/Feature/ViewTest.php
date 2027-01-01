@@ -187,7 +187,7 @@ final class ViewTest extends TestCase
         $version = substr(hash('xxh128', 'body{}'), 0, 10);
 
         self::assertSame(
-            "https://shop.test/posts/a%20b?q=1&amp;r=2 https://shop.test/app.css?v={$version} https://shop.test/x Hi Anna 3 &lt;b&gt; \\u003C/script\\u003E",
+            "/posts/a%20b?q=1&amp;r=2 /app.css?v={$version} https://shop.test/x Hi Anna 3 &lt;b&gt; \\u003C/script\\u003E",
             str_replace('"', '', $this->view("@route('posts.show', id: 'a b', q: 1, r: 2) @asset('app.css') @url('/x') @t('hello', name: 'Anna') @choose('cart', 3) @json('</script>')")),
         );
     }
@@ -314,13 +314,13 @@ final class ViewTest extends TestCase
     #[Test]
     public function a_mail_can_be_a_view(): void
     {
-        $this->folder->write('views/mails/welcome.chalk.php', "<x-mail title=\"Welcome\">\n<h1>Hi {{ \$name }}</h1>\n<x-mail.button href=\"@url('/start')\">Start</x-mail.button>\n</x-mail>");
+        $this->folder->write('views/mails/welcome.chalk.php', "<x-mail title=\"Welcome\">\n<h1>Hi {{ \$name }}</h1>\n<x-mail.button href=\"@route('posts.show', id: 1)\">Start</x-mail.button>\n</x-mail>");
         $this->app->container->scope()->make(Mailer::class)->send(new Message('Welcome')->view('mails.welcome', name: 'Anna & Bruno'), 'anna@example.test');
         $transport = $this->app->container->make(Transport::class);
         self::assertInstanceOf(MemoryTransport::class, $transport);
 
         self::assertStringContainsString('<h1>Hi Anna &amp; Bruno</h1>', (string) $transport->sent[0]->html);
-        self::assertStringContainsString('<a href="https://shop.test/start"', (string) $transport->sent[0]->html);
+        self::assertStringContainsString('<a href="https://shop.test/posts/1"', (string) $transport->sent[0]->html);
     }
 
     #[Test]

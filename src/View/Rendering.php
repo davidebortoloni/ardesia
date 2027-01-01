@@ -8,6 +8,7 @@ use Ardesia\Auth\Auth;
 use Ardesia\Auth\Authenticatable;
 use Ardesia\Auth\Gate;
 use Ardesia\Container\Container;
+use Ardesia\Foundation\AppConfig;
 use Ardesia\Http\Method;
 use Ardesia\Models\Model;
 use Ardesia\Routing\RouteBound;
@@ -31,7 +32,8 @@ final class Rendering
     /** @var array<string, string> */
     private array $stacks = [];
 
-    public function __construct(private readonly Templates $templates, private readonly Container $scope)
+    /** @param bool $withHost for what is read outside of a browser, as a mail */
+    public function __construct(private readonly Templates $templates, private readonly Container $scope, private readonly bool $withHost = false)
     {
     }
 
@@ -175,9 +177,10 @@ final class Rendering
     public function route(string $route, string|int|float|RouteBound ...$parameters): string
     {
         /** @var array<string, string|int|float|RouteBound> $parameters */
-        return $this->scope->make(UrlGenerator::class)->route($route, $parameters);
+        return $this->address($this->scope->make(UrlGenerator::class)->route($route, $parameters));
     }
 
+    /** The whole address, with the host, also in a page. */
     public function url(string $path, string|int|float ...$query): string
     {
         /** @var array<string, string|int|float> $query */
@@ -186,7 +189,7 @@ final class Rendering
 
     public function asset(string $path): string
     {
-        return $this->scope->make(Assets::class)->url($path);
+        return $this->address($this->scope->make(Assets::class)->url($path));
     }
 
     public function t(string $key, string|int|float|bool ...$values): string
@@ -199,6 +202,11 @@ final class Rendering
     {
         /** @var array<string, scalar> $values */
         return $this->scope->make(Translator::class)->choose($key, $count, $values);
+    }
+
+    public function app(): AppConfig
+    {
+        return $this->scope->make(AppConfig::class);
     }
 
     public function user(): (Model&Authenticatable)|null
@@ -233,5 +241,10 @@ final class Rendering
     public function session(): ?Session
     {
         return $this->scope->has(Session::class) ? $this->scope->make(Session::class) : null;
+    }
+
+    private function address(string $url): string
+    {
+        return $this->withHost ? $url : UrlGenerator::withoutHost($url);
     }
 }
