@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace Ardesia\Foundation;
 
+use Ardesia\Cache\Cache;
+use Ardesia\Cache\CacheConfig;
+use Ardesia\Cache\CacheDriver;
+use Ardesia\Cache\DatabaseStore;
+use Ardesia\Cache\FileStore;
+use Ardesia\Cache\MemoryStore;
+use Ardesia\Cache\RedisStore;
+use Ardesia\Cache\Store;
 use Ardesia\Config\Env;
 use Ardesia\Console\Commands;
 use Ardesia\Console\Kernel as ConsoleKernel;
@@ -15,6 +23,15 @@ use Ardesia\Log\LogConfig;
 use Ardesia\Log\Logger;
 use Ardesia\Log\StreamHandler;
 use Ardesia\Models\Model;
+use Ardesia\Security\Encrypter;
+use Ardesia\Session\DatabaseStore as SessionDatabaseStore;
+use Ardesia\Session\FileStore as SessionFileStore;
+use Ardesia\Session\MemoryStore as SessionMemoryStore;
+use Ardesia\Session\SessionConfig;
+use Ardesia\Session\SessionDriver;
+use Ardesia\Session\SessionStore;
+use Ardesia\Support\Translator;
+use Ardesia\Validation\Messages;
 
 /**
  * The services every application has. Each one is built only if it is used, and
@@ -30,6 +47,16 @@ final readonly class CoreModule implements Module
 
             return new Logger(new StreamHandler($config->path), $config->level);
         });
+
+        $container->singleton(Translator::class, static fn (Container $container): Translator => new Translator(
+            $container->make(Paths::class)->to('lang'),
+            $container->make(AppConfig::class)->locale,
+        ));
+        $container->singleton(Messages::class, static fn (Container $container): Messages => new Messages($container->make(Translator::class)));
+        $container->singleton(Encrypter::class, static fn (Container $container): Encrypter => new Encrypter($container->make(AppConfig::class)->key));
+
+        $this->cache($container);
+        $this->sessions($container);
 
         $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class)));
         $container->singleton(Database::class, static fn (Container $container): Database => new Database($container->make(DatabaseConfig::class)));
@@ -55,6 +82,32 @@ final readonly class CoreModule implements Module
             );
 
             return $kernel;
+        });
+    }
+
+    private function cache(Container $container): void
+    {
+        $container->singleton(CacheConfig::class, static fn (Container $container): CacheConfig => CacheConfig::fromEnv($container->make(Env::class)));
+        $container->singleton(Store::class, static function (Container $container): Store {
+            $config = $container->make(CacheConfig::class);
+
+            return match ($config->driver) {
+                CacheDriver::File => new FileStore($container->make(Paths::class)->storage('cache')),
+                CacheDriver::Database => new DatabaseStore($container->make(Database::class)),
+                CacheDriver::Memory => new MemoryStore(),
+                CacheDriver::Redis => RedisStore::connect($config),
+            };
+        });
+        $container->singleton(Cache::class);
+    }
+
+    private function sessions(Container $container): void
+    {
+        $container->singleton(SessionConfig::class, static fn (Container $container): SessionConfig => SessionConfig::fromEnv($container->make(Env::class)));
+        $container->singleton(SessionStore::class, static fn (Container $container): SessionStore => match ($container->make(SessionConfig::class)->driver) {
+            SessionDriver::File => new SessionFileStore($container->make(Paths::class)->storage('sessions')),
+            SessionDriver::Database => new SessionDatabaseStore($container->make(Database::class)),
+            SessionDriver::Memory => new SessionMemoryStore(),
         });
     }
 }

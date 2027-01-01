@@ -17,15 +17,15 @@ A full-stack PHP framework written from scratch for PHP 8.5. It keeps what makes
 
 | Component | State |
 | --- | --- |
-| Container | done |
-| Configuration and boot | in progress |
-| HTTP, routing, middleware | planned |
-| Query builder, schema, migrations | planned |
-| Models, relations, pagination | planned |
-| Console | planned |
-| Validation, sessions, authentication, cache | planned |
-| Events, queues, mail, files | planned |
+| Container, configuration, boot | done |
+| HTTP, routing, middleware, error handling | done |
+| Query builder, schema, migrations (MySQL, PostgreSQL, SQLite) | done |
+| Typed models, relations, pagination | done |
+| Command line and generators | done |
+| Validation, sessions, authentication, policies, cache, rate limits | done |
+| Events, queues, scheduler, mail, files, HTTP client | next |
 | Views | planned |
+| Starter application, documentation, benchmark | planned |
 
 ## Development
 

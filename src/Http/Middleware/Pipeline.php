@@ -8,13 +8,18 @@ use Ardesia\Container\Container;
 use Ardesia\Http\Request;
 use Ardesia\Http\Response;
 use Closure;
+use Throwable;
 
 /**
  * Runs a request through its middleware, then to its destination.
+ *
+ * An exception becomes a response at the layer where it was thrown, so that
+ * the middleware outside of it can still save the session or add its headers.
  */
 final readonly class Pipeline
 {
-    public function __construct(private Container $scope)
+    /** @param Closure(Throwable, Request): Response $rescue */
+    public function __construct(private Container $scope, private Closure $rescue)
     {
     }
 
@@ -27,15 +32,19 @@ final readonly class Pipeline
         // Whoever injects Request gets the version the last middleware passed on.
         $this->scope->instance(Request::class, $request);
 
-        if ($middleware === []) {
-            return $destination($request);
+        try {
+            if ($middleware === []) {
+                return $destination($request);
+            }
+
+            $current = array_shift($middleware);
+            $handler = $current instanceof Configured
+                ? $this->scope->make($current->class, $current->arguments)
+                : $this->scope->make($current);
+
+            return $handler->handle($request, fn (Request $next): Response => $this->run($next, $middleware, $destination));
+        } catch (Throwable $exception) {
+            return ($this->rescue)($exception, $request);
         }
-
-        $current = array_shift($middleware);
-        $handler = $current instanceof Configured
-            ? $this->scope->make($current->class, $current->arguments)
-            : $this->scope->make($current);
-
-        return $handler->handle($request, fn (Request $next): Response => $this->run($next, $middleware, $destination));
     }
 }

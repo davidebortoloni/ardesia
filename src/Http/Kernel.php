@@ -33,12 +33,10 @@ final readonly class Kernel
     public function handle(Request $request): Response
     {
         $scope = $this->container->scope();
-        $pipeline = new Pipeline($scope);
+        $pipeline = new Pipeline($scope, $this->failed(...));
 
         try {
             $response = $pipeline->run($request, $this->middleware, fn (Request $request): Response => $this->dispatch($pipeline, $scope, $request));
-        } catch (Throwable $exception) {
-            $response = $this->failed($exception, $request);
         } finally {
             $this->container->reset();
         }
@@ -46,23 +44,15 @@ final readonly class Kernel
         return $request->method === Method::Head ? $response->withoutBody() : $response;
     }
 
-    /**
-     * Errors become responses in here, so that the global middleware can still
-     * add its headers and cookies to an error page.
-     */
     private function dispatch(Pipeline $pipeline, Container $scope, Request $request): Response
     {
-        try {
-            $match = $this->routes->match($request->method, $request->path);
-            $scope->instance(RouteMatch::class, $match);
+        $match = $this->routes->match($request->method, $request->path);
+        $scope->instance(RouteMatch::class, $match);
 
-            return $pipeline->run($request, $match->route->middleware, static fn (Request $request): Response => self::toResponse(
-                $match->route->handler->run($scope, $request, $match->parameters),
-                $request,
-            ));
-        } catch (Throwable $exception) {
-            return $this->failed($exception, $request);
-        }
+        return $pipeline->run($request, $match->route->middleware, static fn (Request $request): Response => self::toResponse(
+            $match->route->handler->run($scope, $request, $match->parameters),
+            $request,
+        ));
     }
 
     private function failed(Throwable $exception, Request $request): Response
