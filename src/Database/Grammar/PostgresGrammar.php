@@ -11,6 +11,13 @@ final class PostgresGrammar extends Grammar
         return ["SET TIME ZONE 'UTC'"];
     }
 
+    public function lockSql(string $name, int $seconds): array
+    {
+        $key = crc32($name);
+
+        return ["select pg_advisory_lock({$key})::text", "select pg_advisory_unlock({$key})"];
+    }
+
     public function boolean(bool $value): bool
     {
         return $value;

@@ -135,6 +135,37 @@ final class Connection
         }
     }
 
+    /**
+     * Run while holding a lock shared by every server that uses this database.
+     *
+     * @template T
+     *
+     * @param Closure(): T $callback
+     *
+     * @return T
+     */
+    public function exclusively(string $name, Closure $callback, int $seconds = 60): mixed
+    {
+        $lock = $this->grammar->lockSql($name, $seconds);
+
+        if ($lock === null) {
+            return $callback();
+        }
+
+        [$acquire, $release] = $lock;
+        $result = array_first($this->select($acquire)[0] ?? []);
+
+        if ($result === 0 || $result === null && $this->driver() === Driver::MySql) {
+            throw new LogicException("The lock [{$name}] is held by somebody else.");
+        }
+
+        try {
+            return $callback();
+        } finally {
+            $this->select($release);
+        }
+    }
+
     public function inTransaction(): bool
     {
         return $this->transactions > 0;

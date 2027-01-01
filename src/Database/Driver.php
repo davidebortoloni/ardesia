@@ -8,6 +8,10 @@ use Ardesia\Database\Grammar\Grammar;
 use Ardesia\Database\Grammar\MySqlGrammar;
 use Ardesia\Database\Grammar\PostgresGrammar;
 use Ardesia\Database\Grammar\SqliteGrammar;
+use Ardesia\Database\Schema\MySqlSchemaGrammar;
+use Ardesia\Database\Schema\PostgresSchemaGrammar;
+use Ardesia\Database\Schema\SchemaGrammar;
+use Ardesia\Database\Schema\SqliteSchemaGrammar;
 
 enum Driver: string
 {
@@ -21,6 +25,15 @@ enum Driver: string
             self::MySql => new MySqlGrammar(),
             self::Postgres => new PostgresGrammar(),
             self::Sqlite => new SqliteGrammar(),
+        };
+    }
+
+    public function schemaGrammar(): SchemaGrammar
+    {
+        return match ($this) {
+            self::MySql => new MySqlSchemaGrammar($this->grammar()),
+            self::Postgres => new PostgresSchemaGrammar($this->grammar()),
+            self::Sqlite => new SqliteSchemaGrammar($this->grammar()),
         };
     }
 

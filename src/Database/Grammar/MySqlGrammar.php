@@ -16,6 +16,13 @@ final class MySqlGrammar extends Grammar
         ];
     }
 
+    public function lockSql(string $name, int $seconds): array
+    {
+        $name = "concat(left(database(), 20), '.".substr(hash('sha256', $name), 0, 40)."')";
+
+        return ["select get_lock({$name}, {$seconds})", "select release_lock({$name})"];
+    }
+
     public function supportsReturning(): bool
     {
         return false;

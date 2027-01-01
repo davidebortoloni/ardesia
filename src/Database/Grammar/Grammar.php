@@ -34,6 +34,12 @@ abstract class Grammar
         return [];
     }
 
+    /** @return array{string, string}|null how to take and release a named lock; null when it is not needed */
+    public function lockSql(string $name, int $seconds): ?array
+    {
+        return null;
+    }
+
     public function beginTransaction(): string
     {
         return 'BEGIN';
