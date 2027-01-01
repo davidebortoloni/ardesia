@@ -1,0 +1,53 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.database }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, mysql, pgsql]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: curl, fileinfo, intl, mbstring, openssl, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite
+          coverage: none
+
+      - run: composer install --no-interaction --no-progress
+
+      - if: matrix.database == 'sqlite'
+        run: composer analyse -- --no-progress
+
+      - if: matrix.database == 'mysql'
+        run: |
+          docker run -d --name database -p 3306:3306 -e MYSQL_ROOT_PASSWORD=tests -e MYSQL_DATABASE=ardesia mysql:8.4
+          for _ in $(seq 60); do docker exec database mysqladmin ping -h 127.0.0.1 -ptests --silent && break; sleep 1; done
+
+      - if: matrix.database == 'pgsql'
+        run: |
+          docker run -d --name database -p 5432:5432 -e POSTGRES_PASSWORD=tests -e POSTGRES_DB=ardesia postgres:17
+          for _ in $(seq 60); do docker exec database pg_isready -h 127.0.0.1 -d ardesia && break; sleep 1; done
+
+      - if: matrix.database == 'sqlite'
+        run: composer test
+
+      - if: matrix.database != 'sqlite'
+        run: composer test
+        env:
+          DB_DRIVER: ${{ matrix.database }}
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: ardesia
+          DB_USERNAME: ${{ matrix.database == 'mysql' && 'root' || 'postgres' }}
+          DB_PASSWORD: tests
