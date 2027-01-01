@@ -52,6 +52,20 @@ Then follow [the first page of the documentation](docs/first-application.md), wh
 - **No dependencies.** PHP and its extensions. PHPUnit and PHPStan are used only to develop it.
 - **Tested on real servers.** The database code runs on MySQL, PostgreSQL and SQLite. Mail, files on S3 and HTTP calls are tested against servers that answer.
 
+## How fast it is
+
+The small API that Laravel used to compare Laravel PHP, Go and Rust, on one CPU core:
+
+| Version | Requests per second |
+| --- | ---: |
+| PHP without a framework | 2,183 |
+| Laravel Rust 0.1.0 | 2,134 |
+| Laravel Go 0.1.1 | 1,634 |
+| **Ardesia 0.1** | **1,043** |
+| Laravel PHP 13.42 with Octane | 90 |
+
+It is one API on one machine, measured by the author of Ardesia. [How it was measured, and how to run it again](benchmark/README.md).
+
 ## What there is
 
 | Component | State |
@@ -66,7 +80,7 @@ Then follow [the first page of the documentation](docs/first-application.md), wh
 | Views, layouts, components and error pages | done |
 | Starter application, login pages, test helpers | done |
 | Documentation | done |
-| Benchmark against Laravel | next |
+| Benchmark against Laravel | done |
 | Queues on Redis, polymorphic relations, encrypted columns | planned |
 
 [Coming from Laravel](docs/laravel.md) lists what is different and everything that is missing.
