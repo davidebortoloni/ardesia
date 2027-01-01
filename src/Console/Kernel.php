@@ -6,6 +6,7 @@ namespace Ardesia\Console;
 
 use Ardesia\Container\Container;
 use Ardesia\Foundation\ExceptionHandler;
+use Ardesia\Foundation\Version;
 use Throwable;
 
 /**
@@ -44,6 +45,12 @@ final class Kernel
 
         if (in_array($name, ['list', 'help', '--help', '-h'], true)) {
             $this->list($output);
+
+            return 0;
+        }
+
+        if (in_array($name, ['--version', '-V'], true)) {
+            $output->line('Ardesia '.Version::CURRENT);
 
             return 0;
         }

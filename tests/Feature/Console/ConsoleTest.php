@@ -11,6 +11,7 @@ use Ardesia\Console\Option;
 use Ardesia\Console\Output;
 use Ardesia\Foundation\Application;
 use Ardesia\Foundation\Paths;
+use Ardesia\Foundation\Version;
 use Ardesia\Log\LogConfig;
 use Ardesia\Routing\Router;
 use Ardesia\Support\Clock;
@@ -86,6 +87,7 @@ final class ConsoleTest extends TestCase
     public function the_list_and_the_help_describe_the_commands(): void
     {
         self::assertStringContainsString('migrate:rollback', $this->execute('')[1]);
+        self::assertSame([0, 'Ardesia '.Version::CURRENT."\n"], $this->execute('--version'));
         $help = $this->execute('greet --help')[1];
         self::assertSame($help, $this->execute('help greet')[1]);
         self::assertStringContainsString('greet <name>', $help);

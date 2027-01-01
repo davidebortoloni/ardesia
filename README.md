@@ -94,7 +94,7 @@ composer check
 
 `composer check` runs PHPStan and the tests. They use SQLite; with `DB_DRIVER`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` they run on another database, which must be empty because the tests delete what they find.
 
-Found a mistake? [Open an issue](https://github.com/davidebortoloni/ardesia/issues).
+Found a mistake? [Open an issue](https://github.com/davidebortoloni/ardesia/issues). For a security problem write to ciao@ardesiaphp.com, as [this page](.github/SECURITY.md) says.
 
 ## License
 
