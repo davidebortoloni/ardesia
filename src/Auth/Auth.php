@@ -61,9 +61,11 @@ final class Auth
      * Log in with a name and a password. After five failures the same name
      * from the same address has to wait a minute.
      *
+     * @param bool $remember keep the login for days instead of until the session ends
+     *
      * @throws HttpException 429 when there were too many attempts
      */
-    public function attempt(string $username, #[SensitiveParameter] string $password, string $address = ''): bool
+    public function attempt(string $username, #[SensitiveParameter] string $password, string $address = '', bool $remember = false): bool
     {
         $name = 'login:'.mb_strtolower($username).'|'.$address;
 
@@ -84,16 +86,17 @@ final class Auth
         }
 
         $this->limiter->clear($name, 60);
-        $this->login($user);
+        $this->login($user, $remember);
 
         return true;
     }
 
     /** Log in somebody already identified in another way. */
-    public function login(Model&Authenticatable $user): void
+    public function login(Model&Authenticatable $user, bool $remember = false): void
     {
         $session = $this->session();
         $session->regenerate();
+        $session->keepFor($remember ? $this->config->rememberDays * 86400 : null);
         $session->put(self::KEY, ['id' => $user->key() ?? throw new LogicException('Only a saved user can log in.'), 'mark' => self::mark($user)]);
         $this->use($user);
     }

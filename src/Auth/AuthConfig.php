@@ -15,7 +15,7 @@ final readonly class AuthConfig
         public string $username = 'email',
         /** Where to send visitors who have to log in. */
         public string $loginPath = '/login',
-        /** Days a login lasts when "remember me" is chosen. */
+        /** How many days without a visit a login lasts, for who asked to be remembered. */
         public int $rememberDays = 30,
     ) {
     }

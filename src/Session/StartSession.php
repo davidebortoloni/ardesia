@@ -28,11 +28,13 @@ final readonly class StartSession implements Middleware
         $this->scope->instance(Session::class, $session);
         $response = $next($request->withAttribute(Session::class, $session));
 
-        if ($session->save($this->store, $this->config->minutes * 60)) {
+        $seconds = $session->seconds($this->config->minutes * 60);
+
+        if ($session->save($this->store, $seconds)) {
             $response->withCookie(new Cookie(
                 $name,
                 $session->id,
-                $this->config->minutes * 60,
+                $seconds,
                 domain: $this->config->domain,
                 secure: $request->isSecure(),
                 sameSite: $this->config->sameSite,

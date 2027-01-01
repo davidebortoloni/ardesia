@@ -18,6 +18,8 @@ final class Session
 
     private const string INPUT = '_input';
 
+    private const string SECONDS = '_seconds';
+
     private bool $isChanged = false;
 
     /** @var list<string> the ids to delete when the session is saved */
@@ -116,6 +118,21 @@ final class Session
         $this->abandoned[] = $this->id;
         $this->id = Str::random(40);
         $this->isChanged = true;
+    }
+
+    /** How long this session lasts without a request; null for the time in the configuration. */
+    public function keepFor(?int $seconds): void
+    {
+        if ($seconds === null) {
+            $this->forget(self::SECONDS);
+        } else {
+            $this->put(self::SECONDS, $seconds);
+        }
+    }
+
+    public function seconds(int $default): int
+    {
+        return is_int($this->data[self::SECONDS] ?? null) ? $this->data[self::SECONDS] : $default;
     }
 
     /** Forget everything, and start again with a new id. */

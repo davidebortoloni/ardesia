@@ -33,10 +33,12 @@ final readonly class FileStore implements SessionStore
         // Written aside and then renamed, so that nobody can read half a file.
         $temporary = $this->path($id).'.'.bin2hex(random_bytes(4));
         file_put_contents($temporary, json_encode(['expires' => Clock::timestamp() + $seconds, 'data' => $data], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+        // The time of the file is when the session ends, so the old ones are found without opening them.
+        touch($temporary, Clock::timestamp() + $seconds);
         rename($temporary, $this->path($id));
 
         if (random_int(1, 200) === 1) {
-            $this->deleteOld($seconds);
+            $this->deleteOld();
         }
     }
 
@@ -45,10 +47,11 @@ final readonly class FileStore implements SessionStore
         @unlink($this->path($id));
     }
 
-    private function deleteOld(int $seconds): void
+    private function deleteOld(): void
     {
         foreach (glob($this->directory.'/*') ?: [] as $file) {
-            if ((int) @filemtime($file) < Clock::timestamp() - $seconds) {
+            // A minute of margin for the files that somebody is writing now.
+            if ((int) @filemtime($file) < Clock::timestamp() - 60) {
                 @unlink($file);
             }
         }

@@ -10,6 +10,7 @@ use Ardesia\Auth\Authenticatable;
 use Ardesia\Auth\Authenticate;
 use Ardesia\Auth\CurrentUser;
 use Ardesia\Auth\Gate;
+use Ardesia\Auth\MailTokens;
 use Ardesia\Auth\Policy;
 use Ardesia\Auth\Tokens;
 use Ardesia\Cache\CacheConfig;
@@ -91,7 +92,7 @@ final class AuthTest extends TestCase
         $route->middleware(StartSession::class, PreventForgery::class)->group(function (Router $route): void {
             $route->get('/', fn (Session $session): array => [$session->get('greeting'), $session->errors(), $session->old('email'), $session->old('password')]);
             $route->post('/login', function (Request $request, Auth $auth): Response {
-                $done = $auth->attempt($request->input->string('email', ''), $request->input->string('password', ''), $request->ip);
+                $done = $auth->attempt($request->input->string('email', ''), $request->input->string('password', ''), $request->ip, $request->input->bool('remember'));
 
                 return $done ? Response::redirect('/account') : Response::text('wrong', 422);
             });
@@ -160,6 +161,43 @@ final class AuthTest extends TestCase
 
         self::assertTrue(Hash::check('another one', $user->password));
         $this->browser->get('/account')->assertRedirect('/login');
+    }
+
+    #[Test]
+    public function a_remembered_login_lasts_for_days(): void
+    {
+        $forgotten = new Client($this->app, 'https://shop.test');
+        $form = ['email' => 'anna@example.test', 'password' => 'correct horse'];
+        Clock::freeze('2027-01-01 10:00');
+        $forgotten->post('/login', $form)->assertRedirect('/account');
+        $answer = $this->browser->post('/login', $form + ['remember' => '1']);
+
+        self::assertStringContainsString('Max-Age='. 30 * 86400, (string) $answer->header('Set-Cookie'));
+        Clock::freeze('2027-01-20 10:00');
+        $forgotten->get('/account')->assertRedirect('/login');
+        $this->browser->get('/account')->assertOk();
+        Clock::freeze('2027-02-20 10:00');
+        $this->browser->get('/account')->assertRedirect('/login');
+    }
+
+    #[Test]
+    public function a_token_sent_by_mail_works_once_and_for_one_purpose(): void
+    {
+        Clock::freeze('2027-01-01 10:00');
+        $tokens = $this->app->container->make(MailTokens::class);
+        $anna = User::query()->where('email', 'anna@example.test')->firstOrFail();
+        $token = $tokens->create($anna, 'password');
+
+        self::assertSame($anna->id, $tokens->user($token, 'password')?->key());
+        self::assertNull($tokens->user($token, 'email'));
+        self::assertNull($tokens->user(substr($token, 0, -2).'xx', 'password'));
+        self::assertNull($tokens->user('', 'password'));
+        Clock::freeze('2027-01-01 11:01');
+        self::assertNull($tokens->user($token, 'password'));
+        Clock::freeze('2027-01-01 10:30');
+        $anna->password = 'a new password';
+        $anna->save();
+        self::assertNull($tokens->user($token, 'password'));
     }
 
     #[Test]
