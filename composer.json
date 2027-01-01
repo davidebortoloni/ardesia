@@ -17,6 +17,7 @@
     },
     "autoload": { "psr-4": { "Ardesia\\": "src/" } },
     "autoload-dev": { "psr-4": { "Ardesia\\Tests\\": "tests/" } },
+    "bin": ["bin/ardesia"],
     "scripts": {
         "test": "phpunit",
         "analyse": "phpstan analyse --memory-limit=1G",

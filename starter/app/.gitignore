@@ -1,0 +1,7 @@
+/vendor/
+/.cache/
+/public/files
+/storage/*
+!/storage/.gitignore
+.env
+.DS_Store

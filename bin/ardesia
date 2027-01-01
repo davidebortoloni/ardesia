@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Creates new applications: ardesia new blog. Inside an application there is
+// another script with the same name, which runs its commands.
+
+use Ardesia\Config\Env;
+use Ardesia\Console\Commands\NewApplication;
+use Ardesia\Console\Kernel;
+use Ardesia\Foundation\Application;
+use Ardesia\Foundation\ExceptionHandler;
+
+// From a copy of the repository, or from a package installed with Composer.
+foreach ([__DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+
+        break;
+    }
+}
+
+$container = Application::configure(dirname(__DIR__))->env(new Env([]))->create()->container;
+$console = new Kernel($container, $container->make(ExceptionHandler::class));
+$console->add(NewApplication::class);
+
+exit($console->run(array_slice($argv, 1)));

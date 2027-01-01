@@ -1,0 +1,74 @@
+:root {
+    color-scheme: light dark;
+    --page: #f4f3ee;
+    --card: #ffffff;
+    --ink: #2b3640;
+    --quiet: #55636f;
+    --line: #dadbd4;
+    --field: #7f8a92;
+    --link: #1e5c85;
+    --button: #2b3640;
+    --button-ink: #f4f3ee;
+    --error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #1b232a;
+        --card: #242e36;
+        --ink: #f4f3ee;
+        --quiet: #a9b5be;
+        --line: #35414b;
+        --field: #71808c;
+        --link: #9ccbe8;
+        --button: #f4f3ee;
+        --button-ink: #2b3640;
+        --error: #f2a7a0;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--page);
+    color: var(--ink);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+h1 { margin: 0 0 12px; font-size: clamp(30px, 6vw, 44px); line-height: 1.12; letter-spacing: -.02em; }
+h2 { margin: 0 0 4px; font-size: 18px; }
+p { margin: 0 0 16px; }
+
+code { padding: 2px 6px; border-radius: 6px; background: var(--line); font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 20px clamp(20px, 5vw, 48px); }
+header > a:first-child { display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--ink); font-weight: 600; text-decoration: none; }
+header img { width: 30px; height: 30px; }
+
+main { width: 100%; max-width: 760px; margin: 0 auto; padding: clamp(32px, 9vh, 96px) 20px 64px; }
+main.narrow { max-width: 440px; }
+
+.quiet { color: var(--quiet); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 32px 0 0; padding: 0; list-style: none; }
+.cards li { padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.cards p { margin: 0; color: var(--quiet); font-size: 15px; }
+
+form { display: grid; gap: 18px; margin: 24px 0; }
+label { display: grid; gap: 6px; font-weight: 600; }
+label.check { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+input:not([type=checkbox]) { width: 100%; padding: 11px 13px; border: 1px solid var(--field); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-weight: 400; }
+input[aria-invalid=true] { border-color: var(--error); }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--link); }
+.error { color: var(--error); font-size: 15px; font-weight: 400; }
+.message { padding: 12px 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
+
+button { padding: 12px 20px; border: 0; border-radius: 9px; background: var(--button); color: var(--button-ink); font: inherit; font-weight: 600; cursor: pointer; }
+header form { display: block; margin: 0; }
+header button { padding: 0; background: none; color: var(--link); font-weight: 400; text-decoration: underline; }
