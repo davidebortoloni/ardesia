@@ -4,3 +4,6 @@ parameters:
     tmpDir: .cache/phpstan
     stubFiles: []
     scanFiles: [stubs/frankenphp.stub]
+    ignoreErrors:
+        # Applications use it, the framework does not.
+        - { identifier: trait.unused, path: src/Testing/CleanDatabase.php }

@@ -14,14 +14,23 @@ final readonly class DatabaseConfig
     {
     }
 
-    /** One connection, described by the DB_* variables. */
-    public static function fromEnv(Env $env): self
+    /**
+     * One connection, described by the DB_* variables.
+     *
+     * @param string $folder where the path of a SQLite file starts from
+     */
+    public static function fromEnv(Env $env, string $folder = ''): self
     {
         $driver = $env->enum('DB_DRIVER', Driver::Sqlite);
+        $database = $env->string('DB_DATABASE', $driver->defaultDatabase());
+
+        if ($folder !== '' && $driver->defaultDatabase() === ':memory:' && preg_match('#^(?::memory:$|file:|/|[A-Za-z]:)#', $database) !== 1) {
+            $database = "{$folder}/{$database}";
+        }
 
         return new self(['default' => new ConnectionConfig(
             driver: $driver,
-            database: $env->string('DB_DATABASE', $driver->defaultDatabase()),
+            database: $database,
             host: $env->string('DB_HOST', '127.0.0.1'),
             port: $env->int('DB_PORT', $driver->defaultPort()),
             username: $env->string('DB_USERNAME', ''),

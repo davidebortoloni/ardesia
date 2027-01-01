@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Ardesia\Testing;
 
+use Ardesia\Auth\Auth;
+use Ardesia\Auth\Authenticatable;
 use Ardesia\Foundation\Application;
 use Ardesia\Http\Headers;
 use Ardesia\Http\Method;
 use Ardesia\Http\Request;
+use Ardesia\Models\Model;
 use Ardesia\Session\Session;
 use Ardesia\Session\SessionConfig;
 use Ardesia\Session\SessionStore;
@@ -103,6 +106,20 @@ final class Client
         }
 
         return new TestResponse($response, $this->session());
+    }
+
+    /** Be this user from now on, without going through the login page. */
+    public function login(Model&Authenticatable $user): self
+    {
+        $config = $this->app->container->make(SessionConfig::class);
+        $session = $this->session();
+        $scope = $this->app->container->scope();
+        $scope->instance(Session::class, $session);
+        $scope->make(Auth::class)->login($user);
+        $session->save($this->app->container->make(SessionStore::class), $session->seconds($config->minutes * 60));
+        $name = str_starts_with($this->origin, 'https://') && $config->domain === null ? "__Host-{$config->cookie}" : $config->cookie;
+
+        return $this->withCookie($name, $session->id);
     }
 
     /** What the application remembers about this client. */

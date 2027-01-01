@@ -17,6 +17,7 @@ use Ardesia\Routing\RouteCollection;
 use Ardesia\Routing\Router;
 use Ardesia\Schedule\Schedule;
 use Closure;
+use LogicException;
 
 final class ApplicationBuilder
 {
@@ -50,10 +51,20 @@ final class ApplicationBuilder
     {
     }
 
-    /** @param Closure(Router): void $routes */
-    public function routes(Closure $routes): self
+    /**
+     * @param string|Closure(Router): void $routes the function that adds them, or the file that returns it, as in routes/web.php
+     * @param class-string<Middleware>|Configured ...$middleware for these routes only
+     */
+    public function routes(string|Closure $routes, string|Configured ...$middleware): self
     {
-        $this->routes[] = $routes;
+        if (is_string($routes)) {
+            $file = $this->paths->to($routes);
+            $routes = require $file;
+            $routes instanceof Closure || throw new LogicException("{$file} must return a function that takes the router.");
+        }
+
+        /** @var Closure(Router): void $routes */
+        $this->routes[] = $middleware === [] ? $routes : static fn (Router $route) => $route->middleware(...$middleware)->group($routes);
 
         return $this;
     }

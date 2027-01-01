@@ -87,7 +87,7 @@ final readonly class CoreModule implements Module
         $this->mail($container);
         $this->views($container);
 
-        $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class)));
+        $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class), $container->make(Paths::class)->base));
         $container->singleton(Database::class, static fn (Container $container): Database => new Database($container->make(DatabaseConfig::class)));
         Model::useDatabase(static fn (): Database => $container->make(Database::class));
 

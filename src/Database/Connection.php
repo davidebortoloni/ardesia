@@ -34,6 +34,8 @@ final class Connection
 
     private int $transactions = 0;
 
+    private bool $isTesting = false;
+
     /** @var list<Closure(): void> */
     private array $afterCommit = [];
 
@@ -204,8 +206,29 @@ final class Connection
         }
     }
 
+    /**
+     * From here to endTest() everything happens inside a transaction that is
+     * never committed: a test leaves nothing behind, and its code cannot tell.
+     */
+    public function startTest(): void
+    {
+        $this->unprepared($this->grammar->beginTransaction());
+        $this->isTesting = true;
+    }
+
+    public function endTest(): void
+    {
+        $this->reset();
+
+        if ($this->isTesting) {
+            $this->isTesting = false;
+            $this->unprepared('ROLLBACK');
+        }
+    }
+
     public function disconnect(): void
     {
+        $this->isTesting = false;
         $this->statements = [];
         $this->pdo = null;
         $this->transactions = 0;
@@ -330,11 +353,14 @@ final class Connection
         };
     }
 
+    private function isOutermost(int $level): bool
+    {
+        return $this->transactions === $level && ! $this->isTesting;
+    }
+
     private function begin(): void
     {
-        $this->transactions === 0
-            ? $this->unprepared($this->grammar->beginTransaction())
-            : $this->unprepared("SAVEPOINT level_{$this->transactions}");
+        $this->unprepared($this->isOutermost(0) ? $this->grammar->beginTransaction() : "SAVEPOINT level_{$this->transactions}");
 
         $this->transactions++;
     }
@@ -348,7 +374,7 @@ final class Connection
             return;
         }
 
-        $this->unprepared('COMMIT');
+        $this->unprepared($this->isOutermost(1) ? 'COMMIT' : 'RELEASE SAVEPOINT level_0');
         $this->transactions = 0;
         [$callbacks, $this->afterCommit] = [$this->afterCommit, []];
 
@@ -371,7 +397,7 @@ final class Connection
         }
 
         try {
-            $this->unprepared($this->transactions === 0 ? 'ROLLBACK' : "ROLLBACK TO SAVEPOINT level_{$this->transactions}");
+            $this->unprepared($this->isOutermost(0) ? 'ROLLBACK' : "ROLLBACK TO SAVEPOINT level_{$this->transactions}");
         } catch (QueryException $exception) {
             // The server already dropped the transaction together with the connection.
             if (! $exception->isLostConnection()) {
