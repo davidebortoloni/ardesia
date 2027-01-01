@@ -20,9 +20,16 @@ use Ardesia\Database\Database;
 use Ardesia\Database\DatabaseConfig;
 use Ardesia\Database\Migrations\Migrator;
 use Ardesia\Log\LogConfig;
+use Ardesia\Events\Listeners;
 use Ardesia\Log\Logger;
 use Ardesia\Log\StreamHandler;
 use Ardesia\Models\Model;
+use Ardesia\Queue\DatabaseStore as QueueDatabaseStore;
+use Ardesia\Queue\MemoryStore as QueueMemoryStore;
+use Ardesia\Queue\QueueConfig;
+use Ardesia\Queue\QueueDriver;
+use Ardesia\Queue\QueueStore;
+use Ardesia\Queue\Worker;
 use Ardesia\Security\Encrypter;
 use Ardesia\Session\DatabaseStore as SessionDatabaseStore;
 use Ardesia\Session\FileStore as SessionFileStore;
@@ -57,6 +64,7 @@ final readonly class CoreModule implements Module
 
         $this->cache($container);
         $this->sessions($container);
+        $this->queues($container);
 
         $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class)));
         $container->singleton(Database::class, static fn (Container $container): Database => new Database($container->make(DatabaseConfig::class)));
@@ -77,6 +85,14 @@ final readonly class CoreModule implements Module
                 Commands\Migrate::class,
                 Commands\MigrateRollback::class,
                 Commands\MigrateStatus::class,
+                Commands\QueueFailed::class,
+                Commands\QueueForget::class,
+                Commands\QueueRestart::class,
+                Commands\QueueRetry::class,
+                Commands\QueueWork::class,
+                Commands\ScheduleList::class,
+                Commands\ScheduleRun::class,
+                Commands\ScheduleWork::class,
                 Commands\Seed::class,
                 Commands\Serve::class,
             );
@@ -108,6 +124,17 @@ final readonly class CoreModule implements Module
             SessionDriver::File => new SessionFileStore($container->make(Paths::class)->storage('sessions')),
             SessionDriver::Database => new SessionDatabaseStore($container->make(Database::class)),
             SessionDriver::Memory => new SessionMemoryStore(),
+        });
+    }
+
+    private function queues(Container $container): void
+    {
+        $container->singleton(Listeners::class);
+        $container->singleton(Worker::class);
+        $container->singleton(QueueConfig::class, static fn (Container $container): QueueConfig => QueueConfig::fromEnv($container->make(Env::class)));
+        $container->singleton(QueueStore::class, static fn (Container $container): QueueStore => match ($container->make(QueueConfig::class)->driver) {
+            QueueDriver::Memory => new QueueMemoryStore(),
+            default => new QueueDatabaseStore($container->make(Database::class)),
         });
     }
 }

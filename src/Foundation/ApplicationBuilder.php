@@ -6,14 +6,16 @@ namespace Ardesia\Foundation;
 
 use Ardesia\Config\ConfigException;
 use Ardesia\Config\Env;
-use Ardesia\Container\Container;
 use Ardesia\Console\Kernel as ConsoleKernel;
+use Ardesia\Container\Container;
+use Ardesia\Events\Listeners;
 use Ardesia\Http\Kernel;
 use Ardesia\Http\Middleware\Configured;
 use Ardesia\Http\Middleware\Middleware;
 use Ardesia\Log\LogConfig;
 use Ardesia\Routing\RouteCollection;
 use Ardesia\Routing\Router;
+use Ardesia\Schedule\Schedule;
 use Closure;
 
 final class ApplicationBuilder
@@ -35,6 +37,12 @@ final class ApplicationBuilder
 
     /** @var list<class-string> */
     private array $commands = [];
+
+    /** @var list<class-string> */
+    private array $listeners = [];
+
+    /** @var list<Closure(Schedule): void> */
+    private array $schedules = [];
 
     private ?Env $env = null;
 
@@ -62,6 +70,22 @@ final class ApplicationBuilder
     public function commands(string ...$commands): self
     {
         $this->commands = [...$this->commands, ...array_values($commands)];
+
+        return $this;
+    }
+
+    /** @param class-string ...$listeners each one is connected to the event its handle() method asks for */
+    public function listeners(string ...$listeners): self
+    {
+        $this->listeners = [...$this->listeners, ...array_values($listeners)];
+
+        return $this;
+    }
+
+    /** @param Closure(Schedule): void $schedule */
+    public function schedule(Closure $schedule): self
+    {
+        $this->schedules[] = $schedule;
 
         return $this;
     }
@@ -128,6 +152,16 @@ final class ApplicationBuilder
         }
 
         $container->make(ConsoleKernel::class)->add(...$this->commands);
+        $container->make(Listeners::class)->add(...$this->listeners);
+        $container->singleton(Schedule::class, function (): Schedule {
+            $schedule = new Schedule();
+
+            foreach ($this->schedules as $configure) {
+                $configure($schedule);
+            }
+
+            return $schedule;
+        });
         $application = new Application($container, new Kernel($container, $routes, $exceptions, $this->middleware));
         $container->instance(Application::class, $application);
 
