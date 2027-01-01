@@ -3,9 +3,6 @@
     "description": "An application made with Ardesia.",
     "type": "project",
     "license": "proprietary",
-    "repositories": [
-        { "type": "vcs", "url": "https://github.com/davidebortoloni/ardesia" }
-    ],
     "require": {
         "php": "^8.5",
         "ardesia/framework": "^0.1"

@@ -4,6 +4,8 @@
     "type": "library",
     "license": "MIT",
     "keywords": ["framework", "php", "orm", "router", "queue"],
+    "homepage": "https://ardesiaphp.com",
+    "support": { "docs": "https://ardesiaphp.com/docs/" },
     "authors": [{ "name": "Davide Bortoloni" }],
     "require": {
         "php": "^8.5",

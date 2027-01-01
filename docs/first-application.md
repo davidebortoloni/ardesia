@@ -9,15 +9,14 @@ A blog with a list of posts, a page for each post and a form to write a new one.
 
 ## Create it
 
-Ardesia is not on Packagist yet, so it is installed from its repository:
-
 ```shell
-git clone https://github.com/davidebortoloni/ardesia
-composer install --working-dir=ardesia
-php ardesia/bin/ardesia new blog --login
+composer global require ardesia/framework
+ardesia new blog --login
 cd blog
 php ardesia serve
 ```
+
+If the terminal does not find `ardesia`, add the folder printed by `composer global config bin-dir --absolute` to your `PATH`.
 
 `new` copies a small application, writes the `.env` file with a new secret key, installs the packages and creates the tables in a SQLite file. With `--login` it also adds the pages to sign up, log in and choose a new password. They are normal files of your application: change them as you like.
 

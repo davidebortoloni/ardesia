@@ -36,12 +36,13 @@ final readonly class PostController
 You need PHP 8.5 with `pdo_sqlite`, and [Composer](https://getcomposer.org).
 
 ```shell
-git clone https://github.com/davidebortoloni/ardesia
-composer install --working-dir=ardesia
-php ardesia/bin/ardesia new blog --login
+composer global require ardesia/framework
+ardesia new blog --login
 cd blog
 php ardesia serve
 ```
+
+If the terminal does not find `ardesia`, add the folder printed by `composer global config bin-dir --absolute` to your `PATH`.
 
 Then follow [the first page of the documentation](docs/first-application.md), which builds a small blog. All the pages are in [docs](docs/README.md) and on [ardesiaphp.com](https://ardesiaphp.com/docs/).
 
