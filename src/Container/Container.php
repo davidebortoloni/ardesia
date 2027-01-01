@@ -123,13 +123,14 @@ final class Container
      * Call a function, filling the parameters that were not given by name.
      *
      * @param array<string, mixed> $arguments
+     * @param mixed ...$rest the values of a variadic parameter
      */
-    public function call(callable $callable, array $arguments = []): mixed
+    public function call(callable $callable, array $arguments = [], mixed ...$rest): mixed
     {
         $closure = $callable(...);
         $dependencies = array_map(Dependency::from(...), new ReflectionFunction($closure)->getParameters());
 
-        return $closure(...$this->arguments($dependencies, $arguments, 'closure'));
+        return $closure(...$this->arguments($dependencies, $arguments, 'closure'), ...$rest);
     }
 
     /**

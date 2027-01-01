@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Ardesia\Validation\Data;
+use Ardesia\Validation\Length;
+
+final readonly class {{ class }} extends Data
+{
+    public function __construct(
+        #[Length(max: 255)]
+        public string $name,
+    ) {
+    }
+}

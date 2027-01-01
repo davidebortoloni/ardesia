@@ -39,6 +39,15 @@ final class Route
         get => $this->compiled ??= Action::compile($this->action, $this->pattern);
     }
 
+    /** What the route runs, as text for lists. */
+    public string $target {
+        get => match (true) {
+            is_array($this->action) => implode('::', $this->action),
+            is_string($this->action) => $this->action,
+            default => 'closure',
+        };
+    }
+
     public function name(string $name): self
     {
         $this->name = $this->namePrefix.$name;

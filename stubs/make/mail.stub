@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Ardesia\Mail\Mailable;
+use Ardesia\Mail\Message;
+
+final readonly class {{ class }} implements Mailable
+{
+    public function message(): Message
+    {
+        return new Message(subject: '{{ text }}')->text('Hello!');
+    }
+}

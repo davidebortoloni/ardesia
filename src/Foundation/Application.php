@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Ardesia\Foundation;
 
+use Ardesia\Console\Kernel as ConsoleKernel;
+use Ardesia\Console\Output;
 use Ardesia\Container\Container;
 use Ardesia\Http\HttpException;
 use Ardesia\Http\Kernel;
@@ -32,6 +34,16 @@ final readonly class Application
     public function handle(Request $request): Response
     {
         return $this->kernel->handle($request);
+    }
+
+    /**
+     * Run a command and return its exit code.
+     *
+     * @param list<string> $arguments the command line, without the name of the script
+     */
+    public function console(array $arguments, Output $output = new Output()): int
+    {
+        return $this->container->make(ConsoleKernel::class)->run($arguments, $output);
     }
 
     /**

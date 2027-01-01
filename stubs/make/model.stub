@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Ardesia\Models\Model;
+use DateTimeImmutable;
+
+final class {{ class }} extends Model
+{
+    public int $id;
+
+    public DateTimeImmutable $createdAt;
+
+    public DateTimeImmutable $updatedAt;
+}

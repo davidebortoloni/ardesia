@@ -7,12 +7,11 @@ namespace Ardesia\Foundation;
 use Ardesia\Config\ConfigException;
 use Ardesia\Config\Env;
 use Ardesia\Container\Container;
+use Ardesia\Console\Kernel as ConsoleKernel;
 use Ardesia\Http\Kernel;
 use Ardesia\Http\Middleware\Configured;
 use Ardesia\Http\Middleware\Middleware;
 use Ardesia\Log\LogConfig;
-use Ardesia\Log\Logger;
-use Ardesia\Log\StreamHandler;
 use Ardesia\Routing\RouteCollection;
 use Ardesia\Routing\Router;
 use Closure;
@@ -34,6 +33,9 @@ final class ApplicationBuilder
     /** @var list<object> */
     private array $configuration = [];
 
+    /** @var list<class-string> */
+    private array $commands = [];
+
     private ?Env $env = null;
 
     public function __construct(private readonly Paths $paths)
@@ -52,6 +54,14 @@ final class ApplicationBuilder
     public function middleware(string|Configured ...$middleware): self
     {
         $this->middleware = [...$this->middleware, ...array_values($middleware)];
+
+        return $this;
+    }
+
+    /** @param class-string ...$commands */
+    public function commands(string ...$commands): self
+    {
+        $this->commands = [...$this->commands, ...array_values($commands)];
 
         return $this;
     }
@@ -93,21 +103,15 @@ final class ApplicationBuilder
         $container->instance(Paths::class, $this->paths);
         $env = $this->env ?? Env::load($this->paths->to('.env'));
         $container->instance(Env::class, $env);
+        $routes = new RouteCollection();
+        $container->instance(RouteCollection::class, $routes);
+        new CoreModule()->register($container);
 
         foreach ([AppConfig::fromEnv($env), LogConfig::fromEnv($env), ...$this->configFiles($env), ...$this->configuration] as $config) {
             $container->instance($config::class, $config);
         }
 
         date_default_timezone_set($container->make(AppConfig::class)->timezone);
-
-        $routes = new RouteCollection();
-        $container->instance(RouteCollection::class, $routes);
-        $container->singleton(Logger::class, static function (Container $container): Logger {
-            $config = $container->make(LogConfig::class);
-
-            return new Logger(new StreamHandler($config->path), $config->level);
-        });
-        $container->singleton(ExceptionHandler::class);
 
         foreach ($this->modules as $module) {
             $module->register($container);
@@ -123,6 +127,7 @@ final class ApplicationBuilder
             $configure($exceptions);
         }
 
+        $container->make(ConsoleKernel::class)->add(...$this->commands);
         $application = new Application($container, new Kernel($container, $routes, $exceptions, $this->middleware));
         $container->instance(Application::class, $application);
 

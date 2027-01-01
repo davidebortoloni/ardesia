@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Ardesia\Models\Model;
+use Ardesia\Testing\Factory;
+use Ardesia\Testing\Fake;
+
+/** @extends Factory<Model> */
+final readonly class {{ class }} extends Factory
+{
+    protected function model(): string
+    {
+        return Model::class;
+    }
+
+    protected function values(Fake $fake): array
+    {
+        return [
+            'name' => $fake->name(),
+        ];
+    }
+}

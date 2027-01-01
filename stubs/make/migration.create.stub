@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+use Ardesia\Database\Migrations\Migration;
+use Ardesia\Database\Schema\Schema;
+use Ardesia\Database\Schema\Table;
+
+return new class implements Migration {
+    public function up(Schema $schema): void
+    {
+        $schema->create('{{ table }}', static function (Table $table): void {
+            $table->id();
+            $table->timestamps();
+        });
+    }
+
+    public function down(Schema $schema): void
+    {
+        $schema->drop('{{ table }}');
+    }
+};

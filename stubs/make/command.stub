@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Ardesia\Console\Command;
+use Ardesia\Console\Output;
+
+#[Command('{{ command }}', 'Describe what it does')]
+final readonly class {{ class }}
+{
+    public function __invoke(Output $output): void
+    {
+        $output->success('Done.');
+    }
+}

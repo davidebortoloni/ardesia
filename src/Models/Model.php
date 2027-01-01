@@ -12,6 +12,7 @@ use Ardesia\Routing\RouteBound;
 use Ardesia\Support\Clock;
 use Ardesia\Support\Collection;
 use Ardesia\Support\Uuid;
+use Closure;
 use DateTimeInterface;
 use JsonSerializable;
 
@@ -23,7 +24,8 @@ use JsonSerializable;
  */
 abstract class Model implements JsonSerializable, RouteBound
 {
-    private static ?Database $database = null;
+    /** @var Database|(Closure(): Database)|null */
+    private static Database|Closure|null $database = null;
 
     /** @var array<string, mixed> the row as the database has it */
     private array $row = [];
@@ -43,8 +45,12 @@ abstract class Model implements JsonSerializable, RouteBound
         $this->fill(...$values);
     }
 
-    /** The database every model uses. Set once, when the application starts. */
-    public static function useDatabase(Database $database): void
+    /**
+     * The database every model uses. Set once, when the application starts.
+     *
+     * @param Database|Closure(): Database $database
+     */
+    public static function useDatabase(Database|Closure $database): void
     {
         self::$database = $database;
     }
@@ -97,6 +103,10 @@ abstract class Model implements JsonSerializable, RouteBound
 
     public static function connection(): Connection
     {
+        if (self::$database instanceof Closure) {
+            self::$database = (self::$database)();
+        }
+
         $database = self::$database ?? throw new ModelException('The models have no database yet: start the application, or call Model::useDatabase().');
 
         return $database->connection(self::mapper()->connection);
