@@ -21,7 +21,6 @@ use Ardesia\Mail\MemoryTransport;
 use Ardesia\Mail\Message;
 use Ardesia\Mail\Transport as MailTransport;
 use Ardesia\Models\Model;
-use Ardesia\Models\ModelQuery;
 use Ardesia\Queue\Job;
 use Ardesia\Queue\MemoryStore;
 use Ardesia\Queue\QueueStore;
@@ -133,13 +132,13 @@ abstract class TestCase extends PHPUnitTestCase
      */
     protected function assertStored(string $model, mixed ...$values): void
     {
-        self::assertTrue(self::search($model, $values)->exists(), "There is no {$model} with these values.");
+        self::assertTrue($model::query()->whereMatches(...$values)->exists(), "There is no {$model} with these values.");
     }
 
     /** @param class-string<Model> $model */
     protected function assertNotStored(string $model, mixed ...$values): void
     {
-        self::assertFalse(self::search($model, $values)->exists(), "There is a {$model} with these values.");
+        self::assertFalse($model::query()->whereMatches(...$values)->exists(), "There is a {$model} with these values.");
     }
 
     /** @return list<Message> what was sent until now, with MAIL_DRIVER=memory */
@@ -198,25 +197,6 @@ abstract class TestCase extends PHPUnitTestCase
         $this->app->container->make(Files::class)->use($name, $disk);
 
         return $disk;
-    }
-
-    /**
-     * @param class-string<Model> $model
-     * @param array<array-key, mixed> $values
-     *
-     * @return ModelQuery<Model>
-     */
-    private static function search(string $model, array $values): ModelQuery
-    {
-        $query = $model::query();
-
-        foreach ($values as $property => $value) {
-            $field = $model::mapper()->fieldOf((string) $property) ?? throw new LogicException("The model [{$model}] has no property [{$property}].");
-            $value = $field->toDatabase($value);
-            $value === null ? $query->whereNull($field->column) : $query->where($field->column, $value);
-        }
-
-        return $query;
     }
 
     private static function deleteFolder(string $folder): void

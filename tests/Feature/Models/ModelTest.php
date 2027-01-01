@@ -262,6 +262,8 @@ final class ModelTest extends DatabaseTestCase
         self::assertSame(1, Author::query()->firstOrCreate(['name' => 'Anna'])->id);
         self::assertSame(3, Author::query()->firstOrCreate(['name' => 'Carla'], ['mood' => Mood::Loud])->id);
         self::assertSame(Mood::Loud, Author::query()->updateOrCreate(['name' => 'Anna'], ['mood' => Mood::Loud])->mood);
+        self::assertSame(1, Book::query()->firstOrCreate(['writer' => $this->anna, 'title' => 'Slate'])->id);
+        self::assertSame(['Anna'], Author::query()->whereMatches(mood: Mood::Loud, active: true, name: 'Anna')->pluck('name')->all());
         $this->expectException(RecordNotFound::class);
         Author::findOrFail(99);
     }

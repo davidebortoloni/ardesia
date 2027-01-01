@@ -104,6 +104,23 @@ final class ModelQuery extends Builder
         return $this->where($this->keyColumn(), $key);
     }
 
+    /** These values, with the names of the properties: whereMatches(author: $anna, isPublic: true). */
+    public function whereMatches(mixed ...$values): static
+    {
+        foreach ($values as $property => $value) {
+            $field = $this->mapper->fieldOf((string) $property);
+            $relation = $field === null ? $this->mapper->relation((string) $property) : null;
+
+            match (true) {
+                $field !== null => $this->where($field->column, $field->toDatabase($value)),
+                $relation instanceof BelongsTo && ($value === null || $value instanceof Model) => $this->where($relation->foreignKey(), $value?->column($relation->ownerKey())),
+                default => throw new ModelException("The property [{$property}] of [{$this->mapper->class}] is not a column of its table."),
+            };
+        }
+
+        return $this;
+    }
+
     /** @return static */
     public function latest(string $column = 'created_at'): static
     {
@@ -311,13 +328,7 @@ final class ModelQuery extends Builder
      */
     private function matching(array $search): ?Model
     {
-        $query = clone $this;
-
-        foreach ($search as $property => $value) {
-            $query->where($this->mapper->fieldOf($property)->column ?? throw new ModelException("[{$this->mapper->class}] has no property [{$property}]."), $value);
-        }
-
-        return $query->first();
+        return (clone $this)->whereMatches(...$search)->first();
     }
 
     /** @return array{string, string|null} comments.author is the relation "comments", then "author" */

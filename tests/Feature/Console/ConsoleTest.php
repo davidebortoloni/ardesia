@@ -87,6 +87,7 @@ final class ConsoleTest extends TestCase
     {
         self::assertStringContainsString('migrate:rollback', $this->execute('')[1]);
         $help = $this->execute('greet --help')[1];
+        self::assertSame($help, $this->execute('help greet')[1]);
         self::assertStringContainsString('greet <name>', $help);
         self::assertStringContainsString('-l, --loud', $help);
     }

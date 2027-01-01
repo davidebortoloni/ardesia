@@ -37,6 +37,11 @@ final class Kernel
     {
         $name = array_shift($arguments) ?? 'list';
 
+        // "help migrate" is another way to write "migrate --help".
+        if ($name === 'help' && $arguments !== []) {
+            [$name, $arguments] = [$arguments[0], ['--help']];
+        }
+
         if (in_array($name, ['list', 'help', '--help', '-h'], true)) {
             $this->list($output);
 

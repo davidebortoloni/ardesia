@@ -144,6 +144,9 @@ final class TestingTest extends TestCase
         self::assertSame(['first'], $done);
         $this->assertStored(Writer::class, name: 'kept', penName: null);
         $this->assertNotStored(Writer::class, name: 'lost');
+        $novel = new NovelFactory()->by('Elsa')->create();
+        $this->assertStored(Novel::class, writer: $novel->writer);
+        $this->assertNotStored(Novel::class, writer: null);
     }
 
     #[Test]

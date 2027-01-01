@@ -7,9 +7,20 @@
     "authors": [{ "name": "Davide Bortoloni" }],
     "require": {
         "php": "^8.5",
+        "ext-ctype": "*",
+        "ext-fileinfo": "*",
         "ext-mbstring": "*",
         "ext-openssl": "*",
         "ext-pdo": "*"
+    },
+    "suggest": {
+        "ext-curl": "For the HTTP client and the S3 disk",
+        "ext-intl": "For slugs and mail addresses in every alphabet",
+        "ext-pcntl": "For the time limits of jobs, and to stop a worker gently",
+        "ext-pdo_mysql": "To use MySQL",
+        "ext-pdo_pgsql": "To use PostgreSQL",
+        "ext-pdo_sqlite": "To use SQLite",
+        "ext-redis": "To keep the cache in Redis"
     },
     "require-dev": {
         "phpstan/phpstan": "^2.1",
