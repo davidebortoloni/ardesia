@@ -19,8 +19,10 @@ use LogicException;
  * Builds and runs SQL. Names are quoted and values are always bound.
  *
  * @phpstan-type Row array<string, mixed>
+ *
+ * @template T = array<string, mixed> what a row becomes
  */
-final class Builder extends Conditions
+class Builder extends Conditions
 {
     /** @var list<string|Expression> */
     public private(set) array $columns = [];
@@ -60,7 +62,7 @@ final class Builder extends Conditions
         $this->having = $this->having === null ? null : clone $this->having;
     }
 
-    public function from(string|self $source, ?string $alias = null): self
+    public function from(string|self $source, ?string $alias = null): static
     {
         if ($source instanceof self && $alias === null) {
             throw new LogicException('A query used as a table needs an alias.');
@@ -72,14 +74,14 @@ final class Builder extends Conditions
         return $this;
     }
 
-    public function select(string|Expression ...$columns): self
+    public function select(string|Expression ...$columns): static
     {
         $this->columns = array_values($columns);
 
         return $this;
     }
 
-    public function addSelect(string|Expression ...$columns): self
+    public function addSelect(string|Expression ...$columns): static
     {
         $this->columns = [...$this->columns, ...array_values($columns)];
 
@@ -87,18 +89,18 @@ final class Builder extends Conditions
     }
 
     /** @param list<mixed> $bindings */
-    public function selectRaw(string $sql, array $bindings = []): self
+    public function selectRaw(string $sql, array $bindings = []): static
     {
         return $this->addSelect(new Raw($sql, $bindings));
     }
 
     /** Add the single value of another query as a column. */
-    public function selectSub(self $query, string $as): self
+    public function selectSub(self $query, string $as): static
     {
         return $this->addSelect(new Condition(static fn (Grammar $grammar, Bindings $bindings): string => '('.$query->toSql($grammar, $bindings).') as '.$grammar->name($as)));
     }
 
-    public function distinct(): self
+    public function distinct(): static
     {
         $this->isDistinct = true;
 
@@ -106,7 +108,7 @@ final class Builder extends Conditions
     }
 
     /** @param string|(Closure(Join): mixed) $first */
-    public function join(string $table, string|Closure $first, string $operator = '=', string $second = '', string $type = 'inner'): self
+    public function join(string $table, string|Closure $first, string $operator = '=', string $second = '', string $type = 'inner'): static
     {
         $join = new Join($type, $table);
         $first instanceof Closure ? $first($join) : $join->on($first, $operator, $second);
@@ -116,12 +118,12 @@ final class Builder extends Conditions
     }
 
     /** @param string|(Closure(Join): mixed) $first */
-    public function leftJoin(string $table, string|Closure $first, string $operator = '=', string $second = ''): self
+    public function leftJoin(string $table, string|Closure $first, string $operator = '=', string $second = ''): static
     {
         return $this->join($table, $first, $operator, $second, 'left');
     }
 
-    public function groupBy(string ...$columns): self
+    public function groupBy(string ...$columns): static
     {
         $this->groups = [...$this->groups, ...array_values($columns)];
 
@@ -129,7 +131,7 @@ final class Builder extends Conditions
     }
 
     /** @param Closure(Conditions): mixed $conditions */
-    public function having(Closure $conditions): self
+    public function having(Closure $conditions): static
     {
         $this->having ??= new Conditions();
         $conditions($this->having);
@@ -137,61 +139,61 @@ final class Builder extends Conditions
         return $this;
     }
 
-    public function orderBy(string|Expression $column, Direction $direction = Direction::Ascending): self
+    public function orderBy(string|Expression $column, Direction $direction = Direction::Ascending): static
     {
         $this->orders[] = [$column, $direction];
 
         return $this;
     }
 
-    public function orderByDesc(string|Expression $column): self
+    public function orderByDesc(string|Expression $column): static
     {
         return $this->orderBy($column, Direction::Descending);
     }
 
-    public function inRandomOrder(): self
+    public function inRandomOrder(): static
     {
         return $this->orderBy(new Condition(static fn (Grammar $grammar): string => $grammar->random()));
     }
 
     /** Forget the order, and use this one instead when given. */
-    public function reorder(string|Expression|null $column = null, Direction $direction = Direction::Ascending): self
+    public function reorder(string|Expression|null $column = null, Direction $direction = Direction::Ascending): static
     {
         $this->orders = $column === null ? [] : [[$column, $direction]];
 
         return $this;
     }
 
-    public function limit(?int $limit): self
+    public function limit(?int $limit): static
     {
         $this->limit = $limit === null ? null : max($limit, 0);
 
         return $this;
     }
 
-    public function offset(?int $offset): self
+    public function offset(?int $offset): static
     {
         $this->offset = $offset === null ? null : max($offset, 0);
 
         return $this;
     }
 
-    public function union(self $query, bool $all = false): self
+    public function union(self $query, bool $all = false): static
     {
         $this->unions[] = [$all ? 'union all' : 'union', $query];
 
         return $this;
     }
 
-    public function lock(Lock $lock = Lock::ForUpdate): self
+    public function lock(Lock $lock = Lock::ForUpdate): static
     {
         $this->lock = $lock;
 
         return $this;
     }
 
-    /** @param Closure(self): mixed $callback */
-    public function when(bool $condition, Closure $callback): self
+    /** @param Closure(static): mixed $callback */
+    public function when(bool $condition, Closure $callback): static
     {
         if ($condition) {
             $callback($this);
@@ -218,45 +220,47 @@ final class Builder extends Conditions
         return [$this->toSql($this->connection->grammar, $bindings), $bindings->values];
     }
 
-    /** @return Collection<int, Row> */
+    /** @return Collection<int, T> */
     public function get(): Collection
     {
-        return new Collection($this->rows());
+        return new Collection($this->items($this->rows()));
     }
 
-    /** @return list<Row> */
+    /** @return list<Row> the rows as the database sent them */
     public function rows(): array
     {
         return $this->connection->select(...$this->compile());
     }
 
-    /** @return Generator<int, Row> one row at a time, without loading them all */
+    /** @return Generator<int, T> one at a time, without loading them all */
     public function cursor(): Generator
     {
-        return $this->connection->cursor(...$this->compile());
+        foreach ($this->connection->cursor(...$this->compile()) as $row) {
+            yield $this->items([$row])[0];
+        }
     }
 
-    /** @return Row|null */
-    public function first(): ?array
+    /** @return T|null */
+    public function first(): mixed
     {
-        return (clone $this)->limit(1)->rows()[0] ?? null;
+        return $this->items((clone $this)->limit(1)->rows())[0] ?? null;
     }
 
-    /** @return Row */
-    public function firstOrFail(): array
+    /** @return T */
+    public function firstOrFail(): mixed
     {
-        return $this->first() ?? throw new RecordNotFound('Record');
+        return $this->first() ?? throw new RecordNotFound($this->itemName());
     }
 
-    /** @return Row|null */
-    public function find(int|string $id, string $column = 'id'): ?array
+    /** @return T|null */
+    public function find(int|string $id, string $column = 'id'): mixed
     {
         return (clone $this)->where($column, $id)->first();
     }
 
     public function value(string $column): mixed
     {
-        $row = (clone $this)->select($column)->first();
+        $row = (clone $this)->select($column)->limit(1)->rows()[0] ?? null;
 
         return $row === null ? null : array_first($row);
     }
@@ -264,15 +268,14 @@ final class Builder extends Conditions
     /** @return Collection<array-key, mixed> the values of a column, by another column when given */
     public function pluck(string $column, ?string $key = null): Collection
     {
-        $names = static fn (string $name): string => substr((string) strrchr('.'.$name, '.'), 1);
         $rows = (clone $this)->select(...array_filter([$column, $key]))->rows();
 
-        return new Collection(array_column($rows, $names($column), $key === null ? null : $names($key)));
+        return new Collection(array_column($rows, self::unqualified($column), $key === null ? null : self::unqualified($key)));
     }
 
     public function exists(): bool
     {
-        return (clone $this)->reorder()->select(new Raw('1'))->first() !== null;
+        return (clone $this)->reorder()->select(new Raw('1'))->limit(1)->rows() !== [];
     }
 
     public function count(string $column = '*'): int
@@ -302,20 +305,20 @@ final class Builder extends Conditions
         return $this->aggregateValue('max', $column);
     }
 
-    /** @return Page<Row> */
+    /** @return Page<T> */
     public function paginate(PageRequest $request): Page
     {
         $total = $this->count();
         $rows = $total === 0 ? [] : (clone $this)->limit($request->size)->offset($request->offset())->rows();
 
-        return new Page($rows, $total, $request);
+        return new Page($this->items($rows), $total, $request);
     }
 
     /**
      * Pages that stay fast and stable on very large tables. Needs an order that
      * ends with a unique column.
      *
-     * @return CursorPage<Row>
+     * @return CursorPage<T>
      */
     public function cursorPaginate(CursorRequest $request): CursorPage
     {
@@ -347,13 +350,17 @@ final class Builder extends Conditions
             });
         }
 
-        return new CursorPage($query->limit($request->size + 1)->rows(), $request, array_column($columns, 0));
+        $rows = $query->limit($request->size + 1)->rows();
+        $last = count($rows) > $request->size ? $rows[$request->size - 1] : null;
+        $next = $last === null ? null : array_map(static fn (array $column): mixed => $last[self::unqualified($column[0])] ?? null, $columns);
+
+        return new CursorPage($this->items(array_slice($rows, 0, $request->size)), $request, $next);
     }
 
     /**
      * Work through a large table in blocks, safely even if the rows change meanwhile.
      *
-     * @param Closure(Collection<int, Row>): mixed $callback return false to stop
+     * @param Closure(Collection<int, T>): mixed $callback return false to stop
      */
     public function chunkById(int $size, Closure $callback, string $column = 'id'): void
     {
@@ -363,11 +370,11 @@ final class Builder extends Conditions
             $query = (clone $this)->reorder($column)->limit($size);
             $rows = ($last === null ? $query : $query->where($column, '>', $last))->rows();
 
-            if ($rows === [] || $callback(new Collection($rows)) === false) {
+            if ($rows === [] || $callback(new Collection($this->items($rows))) === false) {
                 return;
             }
 
-            $last = array_last($rows)[$column] ?? throw new LogicException("The rows need the column [{$column}].");
+            $last = array_last($rows)[self::unqualified($column)] ?? throw new LogicException("The rows need the column [{$column}].");
         } while (count($rows) === $size);
     }
 
@@ -453,6 +460,28 @@ final class Builder extends Conditions
     public function table(): string
     {
         return is_string($this->source) ? $this->source : throw new LogicException('This query has no table.');
+    }
+
+    /**
+     * @param list<Row> $rows
+     *
+     * @return list<T>
+     */
+    protected function items(array $rows): array
+    {
+        /** @var list<T> */
+        return $rows;
+    }
+
+    protected function itemName(): string
+    {
+        return 'Record';
+    }
+
+    /** posts.title arrives from the database as title. */
+    protected static function unqualified(string $column): string
+    {
+        return substr((string) strrchr('.'.$column, '.'), 1);
     }
 
     private function aggregateValue(string $function, string $column): mixed

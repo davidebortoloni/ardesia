@@ -27,6 +27,7 @@ final class Database implements Resettable
         return $this->connections[$name] ??= new Connection($this->config->connection($name));
     }
 
+    /** @return Builder<array<string, mixed>> */
     public function table(string $table): Builder
     {
         return $this->connection()->table($table);

@@ -6,6 +6,7 @@ namespace Ardesia\Database;
 
 use Ardesia\Database\Grammar\Grammar;
 use Ardesia\Database\Query\Builder;
+use Ardesia\Support\Clock;
 use BackedEnum;
 use Closure;
 use DateTimeInterface;
@@ -49,9 +50,13 @@ final class Connection
         return $this->config->driver;
     }
 
+    /** @return Builder<array<string, mixed>> */
     public function table(string $table): Builder
     {
-        return new Builder($this)->from($table);
+        /** @var Builder<array<string, mixed>> $builder */
+        $builder = new Builder($this);
+
+        return $builder->from($table);
     }
 
     /**
@@ -320,7 +325,7 @@ final class Connection
             is_bool($value) => $this->grammar->boolean($value),
             $value === null, is_scalar($value) => $value,
             $value instanceof BackedEnum => $value->value,
-            $value instanceof DateTimeInterface => $value->format($this->grammar->dateFormat()),
+            $value instanceof DateTimeInterface => Clock::toUtc($value)->format($this->grammar->dateFormat()),
             default => throw new LogicException('A value of type ['.get_debug_type($value).'] cannot be sent to the database.'),
         };
     }
