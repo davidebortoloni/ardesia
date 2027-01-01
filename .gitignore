@@ -1,0 +1,6 @@
+/vendor/
+/.cache/
+/secrets/
+.env
+.DS_Store
+/composer.lock
