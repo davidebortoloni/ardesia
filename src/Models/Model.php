@@ -96,6 +96,13 @@ abstract class Model implements JsonSerializable, RouteBound
         return static::query()->where($field, $value)->first();
     }
 
+    public function toRoute(?string $field): string
+    {
+        $value = $this->column($field ?? self::mapper()->key->column);
+
+        return is_scalar($value) ? (string) $value : throw new ModelException(static::class.' cannot be in an address before it is saved.');
+    }
+
     public static function mapper(): Mapper
     {
         return Mapper::of(static::class);

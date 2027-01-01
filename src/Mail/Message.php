@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Ardesia\Mail;
 
+use Ardesia\View\View;
+
 /** What to write and to whom. Every method returns a new message. */
 final readonly class Message
 {
@@ -23,6 +25,7 @@ final readonly class Message
         public ?Address $from = null,
         public ?Address $replyTo = null,
         public array $attachments = [],
+        public ?View $view = null,
     ) {
     }
 
@@ -35,6 +38,12 @@ final readonly class Message
     public function html(string $html): self
     {
         return clone($this, ['html' => $html]);
+    }
+
+    /** The HTML from a template: views/mails/welcome.chalk.php is mails.welcome. */
+    public function view(string $view, mixed ...$data): self
+    {
+        return clone($this, ['view' => new View($view, ...$data)]);
     }
 
     public function to(string|Address ...$to): self

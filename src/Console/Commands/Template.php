@@ -21,6 +21,8 @@ enum Template: string
     case Seeder = 'seeder';
     case Factory = 'factory';
     case Test = 'test';
+    case View = 'view';
+    case Component = 'component';
 
     /** @return list<string> */
     public function folders(): array
@@ -40,6 +42,8 @@ enum Template: string
             self::Seeder => ['database', 'seeders'],
             self::Factory => ['database', 'factories'],
             self::Test => ['tests', 'Feature'],
+            self::View => ['views'],
+            self::Component => ['views', 'components'],
         };
     }
 }

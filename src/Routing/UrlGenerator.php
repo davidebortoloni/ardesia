@@ -19,14 +19,20 @@ final readonly class UrlGenerator
     }
 
     /**
-     * The address of a named route. Values that are not part of the path go in the query string.
+     * The address of a named route. Values that are not part of the path go in
+     * the query string. A model gives its key, or the column the route names.
      *
-     * @param array<string, string|int|float> $parameters
+     * @param array<string, string|int|float|RouteBound> $parameters
      */
     public function route(string $name, array $parameters = []): string
     {
-        $path = $this->routes->named($name)->pattern->toPath($parameters);
+        $pattern = $this->routes->named($name)->pattern;
+        $values = [];
 
-        return $this->to($path, $parameters);
+        foreach ($parameters as $parameter => $value) {
+            $values[$parameter] = $value instanceof RouteBound ? $value->toRoute($pattern->parameters[$parameter] ?? null) : $value;
+        }
+
+        return $this->to($pattern->toPath($values), $values);
     }
 }

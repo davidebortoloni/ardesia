@@ -29,8 +29,8 @@ A full-stack PHP framework written from scratch for PHP 8.5. It keeps what makes
 | Command line and generators | done |
 | Validation, sessions, authentication, policies, cache, rate limits | done |
 | Events, queues, scheduler, mail, files, HTTP client | done |
-| Views | next |
-| Starter application, documentation, benchmark | planned |
+| Views, layouts, components and error pages | done |
+| Starter application, documentation, benchmark | next |
 
 ## Development
 

@@ -209,6 +209,11 @@ final readonly class Book implements RouteBound
     {
         return $value === '0' ? null : new self("{$field} {$value}");
     }
+
+    public function toRoute(?string $field): string
+    {
+        return "{$this->title} by {$field}";
+    }
 }
 
 final class PostController

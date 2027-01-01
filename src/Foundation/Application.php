@@ -43,7 +43,9 @@ final readonly class Application
      */
     public function console(array $arguments, Output $output = new Output()): int
     {
-        return $this->container->make(ConsoleKernel::class)->run($arguments, $output);
+        return $this->container->make(ExceptionHandler::class)->strictly(
+            fn (): int => $this->container->make(ConsoleKernel::class)->run($arguments, $output),
+        );
     }
 
     /**
@@ -51,6 +53,11 @@ final readonly class Application
      * The same public/index.php works in both cases.
      */
     public function run(): void
+    {
+        $this->container->make(ExceptionHandler::class)->strictly($this->listen(...));
+    }
+
+    private function listen(): void
     {
         if (! function_exists('frankenphp_handle_request') || ! isset($_SERVER['FRANKENPHP_WORKER'])) {
             $this->serve();

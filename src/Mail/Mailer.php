@@ -7,6 +7,7 @@ namespace Ardesia\Mail;
 use Ardesia\Container\Container;
 use Ardesia\Container\Scoped;
 use Ardesia\Queue\Queue;
+use Ardesia\View\Views;
 
 #[Scoped]
 final readonly class Mailer
@@ -21,6 +22,10 @@ final readonly class Mailer
 
         if ($message->from === null && $this->config->from !== '') {
             $message = $message->from($this->config->from);
+        }
+
+        if ($message->view !== null) {
+            $message = $message->html($this->scope->make(Views::class)->render($message->view));
         }
 
         $this->transport->send($message);

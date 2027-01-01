@@ -45,6 +45,7 @@ use Ardesia\Queue\Worker;
 use Ardesia\Routing\RequireSignature;
 use Ardesia\Routing\RouteCollection;
 use Ardesia\Routing\Router;
+use Ardesia\Routing\UrlGenerator;
 use Ardesia\Security\Encrypter;
 use Ardesia\Session\DatabaseStore as SessionDatabaseStore;
 use Ardesia\Session\FileStore as SessionFileStore;
@@ -54,6 +55,8 @@ use Ardesia\Session\SessionDriver;
 use Ardesia\Session\SessionStore;
 use Ardesia\Support\Translator;
 use Ardesia\Validation\Messages;
+use Ardesia\View\Assets;
+use Ardesia\View\Templates;
 
 /**
  * The services every application has. Each one is built only if it is used, and
@@ -82,6 +85,7 @@ final readonly class CoreModule implements Module
         $this->queues($container);
         $this->files($container);
         $this->mail($container);
+        $this->views($container);
 
         $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class)));
         $container->singleton(Database::class, static fn (Container $container): Database => new Database($container->make(DatabaseConfig::class)));
@@ -96,6 +100,7 @@ final readonly class CoreModule implements Module
             $kernel = new ConsoleKernel($container, $container->make(ExceptionHandler::class));
             $kernel->add(
                 Commands\About::class,
+                Commands\CompileViews::class,
                 Commands\GenerateKey::class,
                 Commands\LinkFiles::class,
                 Commands\ListRoutes::class,
@@ -166,6 +171,20 @@ final readonly class CoreModule implements Module
             ->get('/temporary-files/{disk}/{path*}', SendFile::class)
             ->middleware(RequireSignature::class)
             ->name(Files::ROUTE);
+    }
+
+    private function views(Container $container): void
+    {
+        $container->singleton(Templates::class, static fn (Container $container): Templates => new Templates(
+            [$container->make(Paths::class)->to('views'), dirname(__DIR__, 2).'/views'],
+            $container->make(Paths::class)->storage('views'),
+            $container->make(AppConfig::class)->debug,
+        ));
+        $container->singleton(Assets::class, static fn (Container $container): Assets => new Assets(
+            $container->make(Paths::class),
+            $container->make(UrlGenerator::class),
+            $container->make(AppConfig::class)->debug,
+        ));
     }
 
     private function mail(Container $container): void

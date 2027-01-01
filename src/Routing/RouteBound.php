@@ -11,5 +11,8 @@ use Ardesia\Container\Container;
  */
 interface RouteBound
 {
+    /** What goes in the address to find this object again. */
+    public function toRoute(?string $field): string;
+
     public static function fromRoute(string $value, ?string $field, Container $container): ?static;
 }

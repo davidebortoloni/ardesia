@@ -1,0 +1,6 @@
+@props(string $title = '{{ text }}')
+
+<div {{ $attributes }}>
+    <strong>{{ $title }}</strong>
+    {{ $slot }}
+</div>

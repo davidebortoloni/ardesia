@@ -11,6 +11,8 @@ use Ardesia\Http\Middleware\Middleware;
 use Ardesia\Http\Middleware\Pipeline;
 use Ardesia\Routing\RouteCollection;
 use Ardesia\Routing\RouteMatch;
+use Ardesia\View\View;
+use Ardesia\View\Views;
 use JsonSerializable;
 use LogicException;
 use Stringable;
@@ -32,8 +34,9 @@ final readonly class Kernel
 
     public function handle(Request $request): Response
     {
+        $request = self::withFormMethod($request);
         $scope = $this->container->scope();
-        $pipeline = new Pipeline($scope, $this->failed(...));
+        $pipeline = new Pipeline($scope, fn (Throwable $exception, Request $request): Response => $this->failed($exception, $request, $scope));
 
         try {
             $response = $pipeline->run($request, $this->middleware, fn (Request $request): Response => $this->dispatch($pipeline, $scope, $request));
@@ -52,20 +55,30 @@ final readonly class Kernel
         return $pipeline->run($request, $match->route->middleware, static fn (Request $request): Response => self::toResponse(
             $match->route->handler->run($scope, $request, $match->parameters),
             $request,
+            $scope,
         ));
     }
 
-    private function failed(Throwable $exception, Request $request): Response
+    private function failed(Throwable $exception, Request $request, Container $scope): Response
     {
         $this->exceptions->report($exception);
 
-        return $this->exceptions->toResponse($exception, $request);
+        return $this->exceptions->toResponse($exception, $request, $scope);
     }
 
-    private static function toResponse(mixed $result, Request $request): Response
+    /** Browsers send forms only with GET and POST, so a field of the form can name the other methods. */
+    private static function withFormMethod(Request $request): Request
+    {
+        $method = $request->method === Method::Post && ! $request->isJson() ? Method::tryFrom(strtoupper($request->input->string('_method', ''))) : null;
+
+        return in_array($method, [Method::Put, Method::Patch, Method::Delete], true) ? $request->withMethod($method) : $request;
+    }
+
+    private static function toResponse(mixed $result, Request $request, Container $scope): Response
     {
         return match (true) {
             $result instanceof Response => $result,
+            $result instanceof View => Response::html($scope->make(Views::class)->render($result)),
             $result instanceof Responsable => $result->toResponse($request),
             $result === null => Response::noContent(),
             is_array($result), $result instanceof JsonSerializable => Response::json($result),

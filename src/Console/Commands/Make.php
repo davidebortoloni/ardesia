@@ -12,6 +12,7 @@ use Ardesia\Console\Output;
 use Ardesia\Foundation\Paths;
 use Ardesia\Support\Clock;
 use Ardesia\Support\Str;
+use Ardesia\View\Templates;
 
 #[Command('make', 'Create a file: make:model Post, make:controller PostController…')]
 final readonly class Make
@@ -25,6 +26,12 @@ final readonly class Make
         #[Argument('The name, as in Post or Admin/PostController')] string $name,
         #[Option('Also create the migration of a model', short: 'm')] bool $migration = false,
     ): void {
+        if ($type === Template::View || $type === Template::Component) {
+            $this->view($type, $name);
+
+            return;
+        }
+
         if (preg_match('#^[A-Za-z_][A-Za-z0-9_/\\\\]*$#D', $name) !== 1) {
             throw new ConsoleException("[{$name}] cannot be the name of a class or a file.");
         }
@@ -50,6 +57,17 @@ final readonly class Make
         if ($migration && $type === Template::Model) {
             $this->migration('create_'.Str::plural(Str::snake($class)).'_table');
         }
+    }
+
+    private function view(Template $type, string $name): void
+    {
+        $name = strtr($name, '.', '/');
+
+        if (preg_match('#^[\w-]+(?:/[\w-]+)*$#D', $name) !== 1) {
+            throw new ConsoleException("[{$name}] cannot be the name of a view: write it as posts.show.");
+        }
+
+        $this->write(implode('/', $type->folders())."/{$name}".Templates::EXTENSION, $type->value, ['text' => ucfirst(strtr(basename($name), '-_', '  '))]);
     }
 
     private function migration(string $name): void
