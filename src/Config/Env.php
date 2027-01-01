@@ -59,7 +59,7 @@ final readonly class Env
     /**
      * @template T of BackedEnum
      *
-     * @param T $default
+     * @param T $default decides the enum
      *
      * @return T
      */
