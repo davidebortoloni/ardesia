@@ -7,11 +7,12 @@ namespace Ardesia\Routing;
 use LogicException;
 
 /**
- * The path of a route, such as /posts/{post:slug}/comments/{comment?}.
+ * The path of a route, such as /posts/{post:slug}/comments/{comment?}. The
+ * last parameter can take the rest of the path, slashes included: /docs/{page*}.
  */
 final readonly class RoutePattern
 {
-    private const string PARAMETER = '/\{(?<name>[A-Za-z_]\w*)(?::(?<key>\w+))?(?<optional>\?)?\}/';
+    private const string PARAMETER = '/\{(?<name>[A-Za-z_]\w*)(?::(?<key>\w+))?(?<kind>[?*])?\}/';
 
     /** @param array<string, string|null> $parameters parameter name => model field used to find it */
     private function __construct(
@@ -27,6 +28,10 @@ final readonly class RoutePattern
 
         foreach ($matches as $match) {
             $name = (string) $match['name'];
+
+            if ($match['kind'] === '*' && ! str_ends_with($path, $match[0])) {
+                throw new LogicException("In the route [{$path}] only the last parameter can take the rest of the path.");
+            }
 
             if (array_key_exists($name, $parameters)) {
                 throw new LogicException("The route [{$path}] uses the parameter [{$name}] twice.");
@@ -55,8 +60,8 @@ final readonly class RoutePattern
 
             foreach ($parts as $part) {
                 if (preg_match(self::PARAMETER, $part, $match) === 1) {
-                    $optional = $optional || ($match['optional'] ?? '') === '?';
-                    $compiled .= '('.($constraints[$match['name']] ?? '[^/]+').')';
+                    $optional = $optional || ($match['kind'] ?? '') === '?';
+                    $compiled .= '('.($constraints[$match['name']] ?? (($match['kind'] ?? '') === '*' ? '.+' : '[^/]+')).')';
                 } else {
                     $compiled .= preg_quote($part, '~');
                 }
@@ -75,7 +80,7 @@ final readonly class RoutePattern
             $name = $match['name'];
 
             if (! isset($values[$name])) {
-                return ($match['optional'] ?? '') === '?'
+                return ($match['kind'] ?? '') === '?'
                     ? ''
                     : throw new LogicException("The route [{$this->path}] needs the parameter [{$name}].");
             }
@@ -83,7 +88,7 @@ final readonly class RoutePattern
             $value = rawurlencode((string) $values[$name]);
             unset($values[$name]);
 
-            return $value;
+            return ($match['kind'] ?? '') === '*' ? str_replace('%2F', '/', $value) : $value;
         }, $this->path);
 
         return rtrim($path, '/') ?: '/';

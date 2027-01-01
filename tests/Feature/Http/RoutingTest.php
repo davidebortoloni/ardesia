@@ -20,6 +20,7 @@ use Ardesia\Routing\RouteBound;
 use Ardesia\Routing\Router;
 use Ardesia\Routing\UrlGenerator;
 use Closure;
+use LogicException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,23 @@ final class RoutingTest extends TestCase
         self::assertSame('["latest"]', $this->get($app, '/posts')->body);
         self::assertSame('["città nuova"]', $this->get($app, '/posts/citt%C3%A0%20nuova')->body);
         self::assertSame('["isbn 978"]', $this->get($app, '/books/978')->body);
+    }
+
+    #[Test]
+    public function the_last_parameter_can_take_the_rest_of_the_path(): void
+    {
+        $app = $this->app(function (Router $route): void {
+            $route->get('/docs/search', fn (): string => 'search');
+            $route->get('/docs/{page*}', fn (string $page): array => [$page])->name('docs');
+        });
+
+        self::assertSame('["guides/città.md"]', $this->get($app, '/docs/guides/citt%C3%A0.md')->body);
+        self::assertSame('search', $this->get($app, '/docs/search')->body);
+        self::assertSame(404, $this->get($app, '/docs')->status);
+        self::assertSame('https://shop.test/docs/a%20b/c', $app->container->make(UrlGenerator::class)->route('docs', ['page' => 'a b/c']));
+
+        $this->expectException(LogicException::class);
+        $this->app(fn (Router $route): mixed => $route->get('/docs/{page*}/edit', fn (): string => ''));
     }
 
     #[Test]
