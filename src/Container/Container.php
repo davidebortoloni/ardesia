@@ -135,14 +135,15 @@ final class Container
             if (array_key_exists($dependency->name, $given)) {
                 $arguments[] = $given[$dependency->name];
             } elseif (! $dependency->variadic) {
-                $arguments[] = $this->dependency($dependency, $owner);
+                $arguments[] = $this->inject($dependency, $owner);
             }
         }
 
         return $arguments;
     }
 
-    private function dependency(Dependency $dependency, string $owner): mixed
+    /** The value the container would pass to this parameter. */
+    public function inject(Dependency $dependency, string $owner): mixed
     {
         if ($dependency->resolver !== null) {
             return $dependency->resolver->resolve($this);

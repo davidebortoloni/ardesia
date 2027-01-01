@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ardesia\Http\Middleware;
+
+use Ardesia\Container\Container;
+use Ardesia\Http\Request;
+use Ardesia\Http\Response;
+use Closure;
+
+/**
+ * Runs a request through its middleware, then to its destination.
+ */
+final readonly class Pipeline
+{
+    public function __construct(private Container $scope)
+    {
+    }
+
+    /**
+     * @param list<class-string<Middleware>|Configured> $middleware
+     * @param Closure(Request): Response $destination
+     */
+    public function run(Request $request, array $middleware, Closure $destination): Response
+    {
+        // Whoever injects Request gets the version the last middleware passed on.
+        $this->scope->instance(Request::class, $request);
+
+        if ($middleware === []) {
+            return $destination($request);
+        }
+
+        $current = array_shift($middleware);
+        $handler = $current instanceof Configured
+            ? $this->scope->make($current->class, $current->arguments)
+            : $this->scope->make($current);
+
+        return $handler->handle($request, fn (Request $next): Response => $this->run($next, $middleware, $destination));
+    }
+}

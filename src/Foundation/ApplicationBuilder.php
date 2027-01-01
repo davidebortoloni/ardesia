@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ardesia\Foundation;
+
+use Ardesia\Config\ConfigException;
+use Ardesia\Config\Env;
+use Ardesia\Container\Container;
+use Ardesia\Http\Kernel;
+use Ardesia\Http\Middleware\Configured;
+use Ardesia\Http\Middleware\Middleware;
+use Ardesia\Log\LogConfig;
+use Ardesia\Log\Logger;
+use Ardesia\Log\StreamHandler;
+use Ardesia\Routing\RouteCollection;
+use Ardesia\Routing\Router;
+use Closure;
+
+final class ApplicationBuilder
+{
+    /** @var list<Closure(Router): void> */
+    private array $routes = [];
+
+    /** @var list<class-string<Middleware>|Configured> */
+    private array $middleware = [];
+
+    /** @var list<Module> */
+    private array $modules = [];
+
+    /** @var list<Closure(ExceptionHandler): void> */
+    private array $exceptions = [];
+
+    /** @var list<object> */
+    private array $configuration = [];
+
+    private ?Env $env = null;
+
+    public function __construct(private readonly Paths $paths)
+    {
+    }
+
+    /** @param Closure(Router): void $routes */
+    public function routes(Closure $routes): self
+    {
+        $this->routes[] = $routes;
+
+        return $this;
+    }
+
+    /** @param class-string<Middleware>|Configured ...$middleware */
+    public function middleware(string|Configured ...$middleware): self
+    {
+        $this->middleware = [...$this->middleware, ...array_values($middleware)];
+
+        return $this;
+    }
+
+    public function modules(Module ...$modules): self
+    {
+        $this->modules = [...$this->modules, ...array_values($modules)];
+
+        return $this;
+    }
+
+    /** @param Closure(ExceptionHandler): void $configure */
+    public function exceptions(Closure $configure): self
+    {
+        $this->exceptions[] = $configure;
+
+        return $this;
+    }
+
+    /** Use this environment instead of reading .env, as tests do. */
+    public function env(Env $env): self
+    {
+        $this->env = $env;
+
+        return $this;
+    }
+
+    /** Configuration objects that win over the ones in config/. */
+    public function config(object ...$configuration): self
+    {
+        $this->configuration = [...$this->configuration, ...array_values($configuration)];
+
+        return $this;
+    }
+
+    public function create(): Application
+    {
+        $container = new Container();
+        $container->instance(Paths::class, $this->paths);
+        $env = $this->env ?? Env::load($this->paths->to('.env'));
+        $container->instance(Env::class, $env);
+
+        foreach ([AppConfig::fromEnv($env), LogConfig::fromEnv($env), ...$this->configFiles($env), ...$this->configuration] as $config) {
+            $container->instance($config::class, $config);
+        }
+
+        date_default_timezone_set($container->make(AppConfig::class)->timezone);
+
+        $routes = new RouteCollection();
+        $container->instance(RouteCollection::class, $routes);
+        $container->singleton(Logger::class, static function (Container $container): Logger {
+            $config = $container->make(LogConfig::class);
+
+            return new Logger(new StreamHandler($config->path), $config->level);
+        });
+        $container->singleton(ExceptionHandler::class);
+
+        foreach ($this->modules as $module) {
+            $module->register($container);
+        }
+
+        foreach ($this->routes as $register) {
+            $register(new Router($routes));
+        }
+
+        $exceptions = $container->make(ExceptionHandler::class);
+
+        foreach ($this->exceptions as $configure) {
+            $configure($exceptions);
+        }
+
+        $application = new Application($container, new Kernel($container, $routes, $exceptions, $this->middleware));
+        $container->instance(Application::class, $application);
+
+        return $application;
+    }
+
+    /** @return list<object> */
+    private function configFiles(Env $env): array
+    {
+        $objects = [];
+
+        foreach (glob($this->paths->to('config/*.php')) ?: [] as $file) {
+            $factory = require $file;
+            $config = $factory instanceof Closure ? $factory($env) : null;
+            $objects[] = is_object($config) ? $config : throw ConfigException::notAConfigFile($file);
+        }
+
+        return $objects;
+    }
+}
