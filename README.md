@@ -1,4 +1,9 @@
-# Ardesia
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="art/ardesia-logo-negative.svg">
+    <img src="art/ardesia-logo.svg" alt="Ardesia" height="72">
+  </picture>
+</p>
 
 A full-stack PHP framework written from scratch for PHP 8.5. It keeps what makes Laravel pleasant to use (routes, controllers, models, migrations, queues, one command line) and drops what thirteen versions of backward compatibility left behind.
 
