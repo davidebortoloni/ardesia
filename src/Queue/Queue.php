@@ -37,7 +37,7 @@ final readonly class Queue
 
     public static function optionsOf(Job $job): Queued
     {
-        $class = $job instanceof HandleEvent ? $job->listener : $job::class;
+        $class = $job instanceof Wrapper ? $job->wrapped() : $job::class;
 
         return (new ReflectionClass($class)->getAttributes(Queued::class)[0] ?? null)?->newInstance() ?? new Queued();
     }

@@ -9,7 +9,7 @@ use Ardesia\Events\Listeners;
 use LogicException;
 
 /** Runs a listener with the Queued attribute. */
-final readonly class HandleEvent implements Job
+final readonly class HandleEvent implements Job, Wrapper
 {
     /**
      * @param class-string $listener
@@ -29,5 +29,10 @@ final readonly class HandleEvent implements Job
         }
 
         Listeners::call($scope, $this->listener, Payload::build($this->event, $this->data));
+    }
+
+    public function wrapped(): string
+    {
+        return $this->listener;
     }
 }

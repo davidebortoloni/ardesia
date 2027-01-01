@@ -19,10 +19,18 @@ use Ardesia\Container\Container;
 use Ardesia\Database\Database;
 use Ardesia\Database\DatabaseConfig;
 use Ardesia\Database\Migrations\Migrator;
-use Ardesia\Log\LogConfig;
 use Ardesia\Events\Listeners;
+use Ardesia\HttpClient\CurlTransport;
+use Ardesia\HttpClient\Transport;
+use Ardesia\Log\LogConfig;
 use Ardesia\Log\Logger;
 use Ardesia\Log\StreamHandler;
+use Ardesia\Mail\FileTransport;
+use Ardesia\Mail\MailConfig;
+use Ardesia\Mail\MailDriver;
+use Ardesia\Mail\MemoryTransport;
+use Ardesia\Mail\SmtpTransport;
+use Ardesia\Mail\Transport as MailTransport;
 use Ardesia\Models\Model;
 use Ardesia\Queue\DatabaseStore as QueueDatabaseStore;
 use Ardesia\Queue\MemoryStore as QueueMemoryStore;
@@ -65,6 +73,8 @@ final readonly class CoreModule implements Module
         $this->cache($container);
         $this->sessions($container);
         $this->queues($container);
+        $container->singleton(Transport::class, CurlTransport::class);
+        $this->mail($container);
 
         $container->singleton(DatabaseConfig::class, static fn (Container $container): DatabaseConfig => DatabaseConfig::fromEnv($container->make(Env::class)));
         $container->singleton(Database::class, static fn (Container $container): Database => new Database($container->make(DatabaseConfig::class)));
@@ -135,6 +145,16 @@ final readonly class CoreModule implements Module
         $container->singleton(QueueStore::class, static fn (Container $container): QueueStore => match ($container->make(QueueConfig::class)->driver) {
             QueueDriver::Memory => new QueueMemoryStore(),
             default => new QueueDatabaseStore($container->make(Database::class)),
+        });
+    }
+
+    private function mail(Container $container): void
+    {
+        $container->singleton(MailConfig::class, static fn (Container $container): MailConfig => MailConfig::fromEnv($container->make(Env::class)));
+        $container->singleton(MailTransport::class, static fn (Container $container): MailTransport => match ($container->make(MailConfig::class)->driver) {
+            MailDriver::Smtp => new SmtpTransport($container->make(MailConfig::class)),
+            MailDriver::File => new FileTransport($container->make(Paths::class)->storage('mail')),
+            MailDriver::Memory => new MemoryTransport(),
         });
     }
 }
