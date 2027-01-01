@@ -8,11 +8,11 @@ Any server with PHP 8.5 works. There are two ways to run it.
 
 ```
 shop.example.com {
-    root * public
-    encode zstd br gzip
-    php_server {
-        worker index.php
-    }
+	encode zstd br gzip
+	php_server {
+		root /srv/shop/public
+		worker index.php
+	}
 }
 ```
 
@@ -63,7 +63,7 @@ php ardesia migrate --force
 php ardesia queue:restart
 ```
 
-Then reload FrankenPHP (`frankenphp reload`) or PHP-FPM, so that the new code is loaded.
+Then reload FrankenPHP with `frankenphp reload --force`, or PHP-FPM, so that the new code is loaded. Without `--force` FrankenPHP does nothing when the `Caddyfile` is the same as before.
 
 `storage/` must be writable by the user of the web server.
 

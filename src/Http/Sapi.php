@@ -45,6 +45,9 @@ final class Sapi
     {
         http_response_code($response->status);
 
+        // The version of PHP is nobody's business.
+        header_remove('X-Powered-By');
+
         foreach ($response->headers->all() as $name => $values) {
             foreach ($values as $index => $value) {
                 header("{$name}: {$value}", $index === 0);

@@ -40,7 +40,7 @@ final class Clock
 
     public static function toUtc(DateTimeInterface $time): DateTimeImmutable
     {
-        $time = DateTimeImmutable::createFromInterface($time);
+        $time = $time instanceof DateTimeImmutable ? $time : DateTimeImmutable::createFromInterface($time);
 
         return $time->getOffset() === 0 ? $time : $time->setTimezone(self::utc());
     }
