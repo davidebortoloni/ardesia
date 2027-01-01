@@ -21,6 +21,11 @@ foreach ([__DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php'] a
     }
 }
 
+if (! class_exists(Application::class)) {
+    fwrite(STDERR, "The packages are missing. Run \"composer install\" in this folder first.\n");
+    exit(1);
+}
+
 $container = Application::configure(dirname(__DIR__))->env(new Env([]))->create()->container;
 $console = new Kernel($container, $container->make(ExceptionHandler::class));
 $console->add(NewApplication::class);
